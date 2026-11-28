@@ -110,7 +110,7 @@ def evidence_rows(text):
 def read_rows(path):
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
-    if text.lstrip().startswith("- `"):
+    if re.search(r"(?m)^- `[^`]+` -> `", text):
         return evidence_rows(text)
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
@@ -552,7 +552,7 @@ def main():
             except (ValueError, KeyError) as e:
                 bad.append(f"BAD {e}")
         try:
-            held = reservations.taken_by_others([r["key"] for r in new])
+            held = reservations.taken_by_others([r["key"] for r in new], by)
         except (RuntimeError, OSError) as e:
             held = {}
             print(f"WARN reservations not checked ({e})")

@@ -64,17 +64,17 @@ def held(key, table):
     return table.get(key) or table.get(key.partition("::")[0])
 
 
-def foreign(keys, table, login):
+def foreign(keys, table, *logins):
     out = {}
     for key in keys:
         owner = held(key, table)
-        if owner and owner[1] != login:
+        if owner and owner[1] not in logins:
             out[key] = owner
     return out
 
 
-def taken_by_others(keys):
-    return foreign(keys, holders(open_items()), me())
+def taken_by_others(keys, *also):
+    return foreign(keys, holders(open_items()), me(), *also)
 
 
 def my_issue(login):

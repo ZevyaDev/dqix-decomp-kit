@@ -816,6 +816,37 @@ def _naming_reservations():
     return None if got == want else "foreign: %s" % got
 
 
+@check("naming reservations: a maintainer importing a pull request's rows is not refused by its author's hold",
+       "`names.py import prN.md --by <author>` refused every row of a contributor's open decomp pull request "
+       "as HELD by that same pull request")
+def _naming_reservations_import_by():
+    R = load("naming/reservations")
+    table = R.holders([{"ref": "decomp#2", "body": "`func_02020000`", "login": "bob"},
+                       {"ref": "kit#3", "body": "`func_02030000`", "login": "carol"}])
+    got = R.foreign(["func_02020000::arg0", "func_02030000"], table, "maintainer", "bob")
+    return None if got == {"func_02030000": ("kit#3", "carol")} else "foreign: %s" % got
+
+
+@check("naming/names.py import reads a pull request body whose evidence list follows a heading",
+       "decomp pull request bodies open with `## What this changes` before the `names.py evidence` list, and "
+       "`names.py import prN.md` read them as JSON lines")
+def _names_import_pr_body():
+    spec = importlib.util.spec_from_file_location("names", os.path.join(KIT, "naming", "names.py"))
+    N = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(N)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        path = os.path.join(d, "pr.md")
+        with open(path, "w", newline="\n") as fh:
+            fh.write("## What this changes\n\nNames 1 symbol.\n\n- `func_02001000` -> `Total_02001000`\n"
+                     "  - src: sums the list\n")
+        try:
+            rows = N.read_rows(path)
+        except ValueError as e:
+            return "read_rows: %s" % e
+    got = [(r["key"], r["evidence"]) for r in rows]
+    return None if got == [("func_02001000", ["src: sums the list"])] else "read_rows: %s" % rows
+
+
 @check("namerules gives a key its stem plus the key's own address or offset, and refuses bad stems",
        "an AI name without its address cannot be mapped back to the ROM (Eakeys, ghidra)")
 def _namerules_final():
