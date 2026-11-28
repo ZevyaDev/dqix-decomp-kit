@@ -827,6 +827,25 @@ def _naming_reservations_import_by():
     return None if got == {"func_02030000": ("kit#3", "carol")} else "foreign: %s" % got
 
 
+@check("naming/names.py land takes a contributor's accepted rows while their own pull request holds the keys",
+       "landing 1026 accepted rows from a contributor's open naming pull requests was refused as HELD by those "
+       "same pull requests")
+def _names_land_own_holds():
+    spec = importlib.util.spec_from_file_location("names", os.path.join(KIT, "naming", "names.py"))
+    N = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(N)
+    R = N.reservations
+    saved = R.open_items, R.me
+    R.open_items = lambda: [{"ref": "decomp#2", "body": "`func_02020000`", "login": "bob"},
+                            {"ref": "kit#3", "body": "`func_02030000`", "login": "carol"}]
+    R.me = lambda: "maintainer"
+    try:
+        got = N.held_by_others([{"key": "func_02020000::arg0", "by": "bob"}, {"key": "func_02030000", "by": "bob"}])
+    finally:
+        R.open_items, R.me = saved
+    return None if got == {"func_02030000": ("kit#3", "carol")} else "held_by_others: %s" % got
+
+
 @check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
        "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
        "address, and recorded 0 calls")

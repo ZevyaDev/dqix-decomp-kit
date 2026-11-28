@@ -479,6 +479,11 @@ def apply(tree, ledger, todo):
     return sorted(changed), misses
 
 
+def held_by_others(todo):
+    by = {r["key"]: r.get("by") for r in todo}
+    return {key: owner for key, owner in reservations.taken_by_others(list(by)).items() if owner[1] != by[key]}
+
+
 def land(dry=False):
     import landpr
     ledger = rows()
@@ -498,7 +503,7 @@ def land(dry=False):
     todo = localized(tree, todo)
     found = problems(tree, ledger, todo)
     try:
-        held = reservations.taken_by_others([r["key"] for r in todo])
+        held = held_by_others(todo)
     except (RuntimeError, OSError) as e:
         landpr.refuse(f"reservations not checked: {e}")
     found += [f"HELD {key}: {ref} ({owner})" for key, (ref, owner) in sorted(held.items())]
