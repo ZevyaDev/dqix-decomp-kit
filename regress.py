@@ -827,6 +827,23 @@ def _naming_reservations_import_by():
     return None if got == {"func_02030000": ("kit#3", "carol")} else "foreign: %s" % got
 
 
+@check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
+       "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
+       "address, and recorded 0 calls")
+def _naming_graph_lookup_overlay():
+    G = load("naming/graph")
+    g = object.__new__(G.Graph)
+    one = G.Symbol("func_ov001_0215e900", "func", "ov001", 0x0215e900, 4)
+    two = G.Symbol("func_ov002_0215e900", "func", "ov002", 0x0215e900, 4)
+    g.by_key = {("ov001", 0x0215e900): one, ("ov002", 0x0215e900): two}
+    g.by_name = {one.name: one, two.name: two}
+    got = {t: getattr(g.lookup(t), "name", None)
+           for t in ("ov002_0215e900", "Close_ov002_0215e900", "Open_Menu_ov002_0215e900", "ov001_0215e900")}
+    want = {"ov002_0215e900": two.name, "Close_ov002_0215e900": two.name, "Open_Menu_ov002_0215e900": two.name,
+            "ov001_0215e900": one.name}
+    return None if got == want else "lookup: %s" % got
+
+
 @check("naming/names.py import reads a pull request body whose evidence list follows a heading",
        "decomp pull request bodies open with `## What this changes` before the `names.py evidence` list, and "
        "`names.py import prN.md` read them as JSON lines")

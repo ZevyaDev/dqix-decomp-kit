@@ -96,7 +96,7 @@ class Graph:
     def lookup(self, text):
         if text in self.by_name:
             return self.by_name[text]
-        m = re.fullmatch(r"(?:\w+_)?(?:ov(\d{3})_)?([0-9a-fA-F]{8})", text)
+        m = re.fullmatch(r"(?:\w+?_)??(?:ov(\d{3})_)?([0-9a-fA-F]{8})", text)
         if m:
             module = f"ov{m.group(1)}" if m.group(1) else None
             addr = int(m.group(2), 16)
