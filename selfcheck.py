@@ -284,6 +284,8 @@ def _repooled():
         return "landclean.py no longer runs pad/repool.py after a rename lands"
     if "repool.py" not in read(f"{KIT}/naming/names.py"):
         return "naming/names.py no longer runs pad/repool.py after a naming batch lands"
+    if "repool.py" not in read(f"{KIT}/landpr.py"):
+        return "landpr.py no longer runs pad/repool.py after a pull request that renames callees lands"
     import importlib.util as il
     spec = il.spec_from_file_location("_repool", f"{KIT}/pad/repool.py")
     R = il.module_from_spec(spec)
