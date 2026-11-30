@@ -1023,6 +1023,25 @@ def _names_undecided_gate():
     return None
 
 
+@check("naming check leaves a kept-plain row out of UPSTREAM CALLER: it renames nothing",
+       "batch 14 kept Struct_02012fa4::unknown_14_ plain because upstream's GameResources.h uses the type by "
+       "that name, and check refused the plain row as UPSTREAM CALLER while the gate refused it missing")
+def _names_plain_row_not_upstream_caller():
+    N = load("naming/names")
+    files = {"include/Res.h": "struct Struct_02012fa4 { int unknown_14_; int unknown_18_; };\n"}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "", files)
+        kept = dict(N.plain_row("Struct_02012fa4::unknown_14_", ["only copied"], "t"), status="accepted")
+        named = dict(N.proposal("Struct_02012fa4::unknown_18_", "count", ["src: x"], "t"), status="accepted")
+        plain_only = N.problems(root, {}, [kept], upstream={"include/Res.h"})
+        with_rename = N.problems(root, {}, [kept, named], upstream={"include/Res.h"})
+    if plain_only:
+        return "kept-plain row refused: %s" % plain_only
+    if not any(p.startswith("UPSTREAM CALLER Struct_02012fa4") for p in with_rename):
+        return "a renamed member of an upstream-used type passed: %s" % with_rename
+    return None
+
+
 @check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
        "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
        "address, and recorded 0 calls")

@@ -232,7 +232,8 @@ def problems(tree, ledger, todo, upstream=None):
     tokens = tree_tokens(tree)
     out, finals = [], {}
     paths = upstream_paths(tree) if upstream is None else upstream
-    out += upstream_callers(tree, sorted({current(r["key"], moved).partition("::")[0] for r in todo}), paths)
+    renaming = [r for r in todo if r["kind"] != "plain"]
+    out += upstream_callers(tree, sorted({current(r["key"], moved).partition("::")[0] for r in renaming}), paths)
     named_now = {r["key"] for r in todo if r["kind"] == "func"}
     for r in todo:
         key = tree_key(r, moved)
