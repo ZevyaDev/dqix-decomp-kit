@@ -69,6 +69,16 @@ named in their batch, and the dossier keeps listing it until then. A member rena
 declaration of that type's member: grep them, and skip the member when another unit declares that
 offset as padding, an array, or a different type.
 
+## Types
+
+A type key (`Struct_020a1234`, or `Owner::*` for any type) is the whole struct: the type itself when its
+name is plain, and every plain field. `python $KIT/naming/dossier.py 'Owner::*'` lists each field with
+the functions that read or write it. Read those functions, not one of them, and name every plain field
+whose meaning their code shows, in the same batch. A field no function uses, or whose uses do not show
+what it holds, stays plain. A field row cites the users it rests on (`src: func_X compares it with the
+party size before adding a member`); a field whose meaning rests on behavior (a counter, a state, a
+timer) carries `dyn:` evidence from a probe of a function that reads it.
+
 ## Audit
 
 The auditor gets the rows and the dossiers, not the namer's reasoning. For each row: is every evidence
@@ -76,5 +86,6 @@ item true when checked against the source and the dossier, does the stem follow 
 for every caller, is it consistent with landed names, and is it the namer's own rather than an
 identifier from an external source (an SDK-style `NNS_`/`OS_` name, another project's name)? Does a
 function that is not plain carry `dyn:` evidence from a probe, and does the recorded probe
-(`dyn.py show`, its PNGs) say what the row claims? Reply per key `accept` or `reject: <why>`. Reject
+(`dyn.py show`, its PNGs) say what the row claims? Does a field row's meaning hold in every function
+the type dossier lists for that field? Reply per key `accept` or `reject: <why>`. Reject
 when in doubt.

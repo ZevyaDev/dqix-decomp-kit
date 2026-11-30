@@ -57,8 +57,9 @@ evidence lives in the ledger.
 
 ## Loop
 
-    python naming/rank.py --top 50                 far-reaching first: distinct callers, modules, refs
-    python naming/dossier.py <key> [--callers N]   source, callees, strings, call sites, dynamic, ledger
+    python naming/rank.py --top 50                 far-reaching first: functions, globals and types (Owner::*)
+    python naming/dossier.py <key> [--callers N]   source, callees, strings, call sites, dynamic, ledger;
+                                                   for a type, every field and the functions using it
     python naming/dyn.py run <scenario>...         call counts per function from headless melonDS
     python naming/dyn.py only <scenario> <other>   functions one scenario reaches and the others do not
     python naming/dyn.py probe <scenario> <key>... arguments, callers, returns, memory, screenshots
@@ -104,8 +105,10 @@ the same calls. A new savestate goes into the next data release: `play.py pack D
 Names reach `ZevyaDev/dqix-decomp` as pull requests, like matches
 ([docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md): your fork as `origin`, ZevyaDev as `zevya`).
 
-1. Pick far-reaching keys first (`rank.py`), whole subsystems at a time, so the words agree.
-   `rank.py` already leaves out keys someone else holds.
+1. Pick far-reaching keys first (`rank.py`), whole subsystems at a time, so the words agree. Take the
+   types it ranks as well as the functions: a type row (`Owner::*`) is every plain field of that
+   struct, and fields are named only when someone takes them. `rank.py` already leaves out keys
+   someone else holds.
 2. Reserve them before any work: `python naming/reservations.py take KEY...`. It refuses a key held
    in another person's open kit issue or open decomp pull request (a listed function holds its
    parameters and locals too), and keeps your ONE open kit issue `Naming: N keys` (AGENTS.md rule 20).

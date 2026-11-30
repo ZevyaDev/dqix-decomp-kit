@@ -1,9 +1,11 @@
 """Everything the naming pass knows about one symbol, as compact text for a naming agent.
 
-    python naming/dossier.py <name|addr> [--callers N] [--lines N]
+    python naming/dossier.py <name|addr|type> [--callers N] [--lines N]
 
 Prints the definition, the callees and loaded symbols with their current names and strings, call sites
 from up to N callers spread over modules, dynamic observations from $SP/names/dyn, and ledger rows.
+For a type (`Struct_x`, `Owner::*`, `Owner::unknown_4_`): every field, plain or named, with up to N of
+the functions that use it (fields.py).
 """
 import glob
 import json
@@ -16,9 +18,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kitpaths
 from graph import Graph
 import dyn as dyn_mod
+import fields
 import names as ledger_mod
 
 CALL_PREFIX = re.compile(r"[=(;,!&|?]|\breturn\b|->|\.\s*$")
+TYPE_KEY = re.compile(r"(?:Struct|Enum|Type)_\w+$|\w+::")
 
 
 def read(repo, rel):
@@ -181,6 +185,15 @@ def dossier(g, sym, n_callers=12, n_lines=160):
     return "\n".join(out)
 
 
+def type_dossier(t, n_users=12):
+    out = [fields.describe(t, n_users)]
+    mine = [r for k, r in ledger_mod.rows().items() if k == t.name or k.startswith(t.name + "::")]
+    if mine:
+        out.append("LEDGER")
+        out += [f"  {r['status']} {r['key']} -> {r['final']}" for r in mine]
+    return "\n".join(out)
+
+
 def main():
     args = sys.argv[1:]
     n_callers = int(args[args.index("--callers") + 1]) if "--callers" in args else 12
@@ -189,12 +202,15 @@ def main():
     if not names:
         sys.exit(__doc__)
     g = Graph()
+    types = None
     for name in names:
-        sym = g.lookup(name)
-        if not sym:
-            print(f"NOT FOUND {name}")
-            continue
-        print(dossier(g, sym, n_callers, n_lines))
+        sym = None if TYPE_KEY.match(name) else g.lookup(name)
+        if sym:
+            print(dossier(g, sym, n_callers, n_lines))
+        else:
+            types = fields.census() if types is None else types
+            t = types.get(fields.owner_of(name))
+            print(type_dossier(t, n_callers) if t else f"NOT FOUND {name}")
         print()
 
 

@@ -923,6 +923,56 @@ def _names_land_own_holds():
     return None if got == {"func_02030000": ("kit#3", "carol")} else "held_by_others: %s" % got
 
 
+@check("naming reservations: a listed type holds every field, for Struct_ names and named types (Owner::*)",
+       "fields of a named type (GameState::unknown_3b0_) could not be reserved: the issue parser read only "
+       "func_/data_/Struct_ keys, so two people could name the same struct's fields")
+def _naming_reservations_types():
+    R = load("naming/reservations")
+    body = "`Struct_02010004::*` `GameState::*` `MusicManager_02109bf4_4::unknown_b0_` std::vector"
+    if R.keys_in(body) != {"Struct_02010004", "GameState", "MusicManager_02109bf4_4::unknown_b0_"}:
+        return "keys_in: %s" % sorted(R.keys_in(body))
+    table = R.holders([{"ref": "kit#1", "body": body, "login": "alice"}])
+    keys = ["Struct_02010004::unknown_8_", "GameState::unknown_3b0_", "GameState::*", "Struct_02010004::*",
+            "MusicManager_02109bf4_4::unknown_b0_", "Zone3D::unknown_4_"]
+    got = sorted(R.foreign(keys, table, "bob"))
+    return None if got == sorted(keys[:5]) else "foreign: %s" % got
+
+
+@check("naming rank.py ranks a struct by the functions using its plain fields, and its dossier lists them",
+       "rank.py ranked only functions and globals, so fields were named only when a function's batch touched "
+       "them: 3% of 62628 fields named against 22% of functions")
+def _naming_rank_types():
+    F = load("naming/fields")
+    src = ("struct Struct_02001000 { int unknown_0_; int count_4_; int unknown_8_; int unknown_c_; };\n"
+           "extern \"C\" int func_02001000(struct Struct_02001000* p) { return p->unknown_0_ + p->count_4_; }\n"
+           "extern \"C\" void func_ov002_02200000(struct Struct_02001000* p) { p->unknown_8_ = 1; }\n"
+           "extern \"C\" int func_02001100(struct Struct_02001000* p) { return p->count_4_; }\n")
+    symbols = ("func_02001000"
+               " kind:function(arm,size=0x20) addr:0x02001000\n"
+               "func_02001100"
+               " kind:function(arm,size=0x20) addr:0x02001100\n")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        types = F.census(_naming_tree(d, symbols, {"src/a.cpp": src}))
+    t = types.get("Struct_02001000")
+    if t is None:
+        return "no Struct_02001000 in %s" % sorted(types)
+    if t.plain() != ["unknown_0_", "unknown_8_", "unknown_c_"]:
+        return "plain fields %s" % t.plain()
+    if t.plain_users() != {"func_02001000": "main", "func_ov002_02200000": "ov002"}:
+        return "plain users %s" % t.plain_users()
+    G = load("naming/graph")
+    g = object.__new__(G.Graph)
+    g.by_key, g.callers, g.refs = {}, G.collections.defaultdict(set), G.collections.defaultdict(set)
+    rows = [(score, s.name, s.kind, s.size, c, mm) for score, s, c, mm, _ in load("naming/rank").rank(g, [t])]
+    if rows != [(6, "Struct_02001000::*", "type", 3, 2, 2)]:
+        return "rank rows %s" % rows
+    D = load("naming/dossier")
+    text = F.describe(t)
+    if not D.TYPE_KEY.match("Struct_02001000") or "unknown_8_" not in text or "func_ov002_02200000 [ov002]" not in text:
+        return "dossier:\n%s" % text
+    return None
+
+
 @check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
        "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
        "address, and recorded 0 calls")

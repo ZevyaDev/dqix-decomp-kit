@@ -4,7 +4,8 @@
     python naming/reservations.py take KEY...   reserve KEYs in your open "Naming:" kit issue (opened if none)
     python naming/reservations.py drop KEY...   release them from it
 
-A listed function reserves its parameters and locals too. `rank.py` leaves out keys someone else holds,
+A listed function reserves its parameters and locals too, and a listed type (`Struct_x`, or `Owner::*` for
+any type) every field of it. `rank.py` leaves out keys someone else holds,
 `names.py import` refuses them, and `namesland.sh` refuses to land them.
 """
 import json
@@ -16,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kitpaths
 
-KEY = re.compile(r"(?<![\w:])((?:func|data|inline|Struct|Enum|Type)_\w+(?:::\w+)?)")
+KEY = re.compile(r"(?<![\w:])((?:func|data|inline|Struct|Enum|Type)_\w+(?:::\w+)?|[A-Za-z]\w*::(?:unknown\d*_[0-9a-f]+_(?:\d+_)?(?!\w)|\*))")
 TITLE = "Naming:"
 
 
@@ -36,7 +37,7 @@ def me():
 
 
 def keys_in(text):
-    return set(KEY.findall(text or ""))
+    return {key.removesuffix("::*") for key in KEY.findall(text or "")}
 
 
 def holders(items):
@@ -97,7 +98,7 @@ def take(keys):
         print(gh("issue", "create", "-R", kit, "--title", f"{TITLE} {len(keys)} keys", "--body", body).strip())
         return 0
     have = keys_in(issue["body"])
-    new = sorted(set(keys) - have)
+    new = sorted(k for k in set(keys) if k.removesuffix("::*") not in have)
     if new:
         body = issue["body"].rstrip() + "\n\n" + "\n".join(new)
         gh("issue", "edit", str(issue["number"]), "-R", kit, "--body", body,
