@@ -6,7 +6,7 @@ import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/mp_joined.0.mst"}
 PLAY = kitpaths.PLAY
-OUT = os.path.join(kitpaths.SP, "names", "b10", "O2", "mptalk")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "O2", "mptalk"))
 
 
 def shot(F, name):

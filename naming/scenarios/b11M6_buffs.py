@@ -22,7 +22,7 @@ SLIME_HP = 3000
 ASLEEP = 0x10
 ROUNDS = 16
 SET = os.environ.get("B11M6_SET", "1")
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M6", "buffs")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M6", "buffs"))
 CHARM = (9, 0x71, 6, 0x94, 0x2000)
 MIGHT = (12, 0x72, 5, 0x95, 0x4000)
 

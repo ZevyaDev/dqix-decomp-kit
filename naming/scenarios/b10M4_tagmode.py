@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M4", "tagmode")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M4", "tagmode"))
 
 
 def play(F):

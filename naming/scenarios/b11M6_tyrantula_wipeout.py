@@ -15,7 +15,7 @@ PARTY = 0x020F5DDC
 LAURA = 0
 DEAD = 0x1
 ROUNDS = 6
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M6", "tyrantula")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M6", "tyrantula"))
 
 
 def u32(F, addr):

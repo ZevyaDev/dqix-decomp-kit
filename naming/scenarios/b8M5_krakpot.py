@@ -10,7 +10,7 @@ _spec.loader.exec_module(K)
 START = K.START
 BAG = 0x020F5DDC
 ITEM = 0x55F0
-LOG = os.path.join(kitpaths.SP, "names", "b8", "M5", "b8M5_krakpot_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "M5", "b8M5_krakpot_mem.log"))
 
 
 def bag_line(F):

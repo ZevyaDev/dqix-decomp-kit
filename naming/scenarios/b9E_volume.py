@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b9", "E", "volume")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "E", "volume"))
 MUSIC_MANAGER = 0x02109BF4
 
 

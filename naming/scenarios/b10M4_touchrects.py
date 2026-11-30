@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M4", "touchrects")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M4", "touchrects"))
 MANAGER = 0x02389A74
 
 

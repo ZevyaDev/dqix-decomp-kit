@@ -86,6 +86,24 @@ def module_label(mod):
     if m[:2].lower() == "ov" and m[2:].isdigit():
         return "ov%03d" % int(m[2:])
     return m
+def fresh(path):
+    folder, base = os.path.split(path)
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return path
+
+    def used(stem):
+        return any(n == stem or n.startswith((stem + ".", stem + "_")) for n in names)
+
+    if not used(base):
+        return path
+    run = 2
+    while used(f"{base}.r{run}"):
+        run += 1
+    return _norm(os.path.join(folder, f"{base}.r{run}"))
+
+
 BUSY = ("pull_all.pid", "wave.lock", "claims/INTEGRATING")
 FRESH_EVERY = 600
 

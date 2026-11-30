@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 BLANK = os.path.join(kitpaths.SP, "names", "b11", "M8", "blank.sav")
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M8", "shots")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M8", "shots"))
 
 if not os.path.exists(BLANK):
     os.makedirs(os.path.dirname(BLANK), exist_ok=True)

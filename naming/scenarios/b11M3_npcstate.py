@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-LOG = os.path.join(kitpaths.SP, "names", "b11", "M3", "npcstate.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M3", "npcstate.log"))
 NPC_MANAGER = 0x021075F4
 ZONE3D = 0x020FB3F0
 

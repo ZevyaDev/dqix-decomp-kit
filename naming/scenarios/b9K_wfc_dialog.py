@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b9", "K", "dialog")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "K", "dialog"))
 BUTTON_BAR = 0x02250BA8
 SUB_MESSAGE_OPEN = 0x02250BAC
 STEP_BLOCK = 0x02290D04

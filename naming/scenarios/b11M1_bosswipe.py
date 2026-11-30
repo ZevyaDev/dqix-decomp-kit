@@ -13,7 +13,7 @@ GAME_STATE = 0x020F33D8
 WIPE_FLAG = GAME_STATE + 0x5729
 LAURA = 0
 ROUNDS = 20
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M1", "bosswipe")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M1", "bosswipe"))
 
 
 def u16(F, addr):

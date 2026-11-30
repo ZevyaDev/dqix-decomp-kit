@@ -5,7 +5,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 LAYOUT = 0x0238DEC0
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M4", "krakpage")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M4", "krakpage"))
 WATCH = (0x29, 0x37, 0x38)
 
 

@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "saves/story/018 - Ragin' Contagion.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M8", "shots")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M8", "shots"))
 
 
 def shot(F, name):

@@ -4,7 +4,7 @@ import os
 import kitpaths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(kitpaths.SP, "names", "b9", "G")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "G"))
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 
 FLUSH = 0x020D24C4

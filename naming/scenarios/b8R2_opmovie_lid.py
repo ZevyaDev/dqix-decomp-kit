@@ -5,7 +5,7 @@ START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 MOVIE_REQUEST = 0x020F97AE
 OPENING_MOVIE = 4
 MANAGER = 0x02109BF4
-LOG = os.path.join(kitpaths.SP, "names", "b8", "R2", "opmovie_lid.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "R2", "opmovie_lid.log"))
 
 
 def play(F):

@@ -2,7 +2,7 @@ import os
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav", "state": "states/field_battle.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b8", "M4", "spot")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "M4", "spot"))
 BATTLE = 0x02114E04
 ROUTE = [("Right", 120), ("Up", 360), ("Left", 180)]
 

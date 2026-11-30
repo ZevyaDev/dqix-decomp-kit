@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b9", "K", "searchsound")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "K", "searchsound"))
 SOUND = 0x02290D00
 
 

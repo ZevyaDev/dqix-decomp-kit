@@ -6,7 +6,7 @@ START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 PARTY = 0x020F5DDC
 FLURRY_FEATHER = 0x564F
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R1a", "dqvcnew")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R1a", "dqvcnew"))
 STEPS = [
     ("A", 90), ("A", 90), ("A", 90), ("A", 90), ("Down", 30), ("A", 150), ("A", 120),
     ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120),

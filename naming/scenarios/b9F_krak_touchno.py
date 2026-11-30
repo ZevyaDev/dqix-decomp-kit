@@ -11,7 +11,7 @@ _spec.loader.exec_module(K)
 START = K.START
 WINDOW = 0x0239040C
 NO = (232, 104)
-LOG = os.path.join(kitpaths.SP, "names", "b9", "F", "b9F_krak_touchno.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "F", "b9F_krak_touchno.log"))
 
 
 def window_state(F):

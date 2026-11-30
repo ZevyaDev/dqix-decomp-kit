@@ -7,7 +7,7 @@ GAME_STATE = 0x020F33D8
 BAG = 0x020F5DDC
 FLURRY_FEATHER = 0x564F
 BAG_COUNT = 98
-OUT = os.path.join(kitpaths.SP, "names", "b9", "D", "dqvcspill")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "D", "dqvcspill"))
 STEPS = [
     ("A", 90), ("A", 90), ("A", 90), ("A", 90), ("Down", 30), ("A", 150), ("A", 120),
     ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120),

@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav", "state": "states/field_battle.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R2", "unload")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R2", "unload"))
 LOG = "battle.log"
 BATTLE = 0x02114E04
 GAME_STATE = 0x020F33D8

@@ -703,6 +703,75 @@ def _names_upstream_caller():
     return "a key only our files use was refused: %s" % found if any("func_0200a100" in f for f in found) else None
 
 
+@check("naming/dossier.py quotes each caller's call from that caller's own body",
+       "callers sharing a .cpp all showed the file's first call (func_ov031_0222bb58 quoted another function's "
+       "IsTouchPressInRect line), and two batch-13 rows copied the wrong call")
+def _dossier_caller_site():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("dossier", os.path.join(KIT, "naming", "dossier.py"))
+    D = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(D)
+    text = ("extern \"C\" void Target(int x);\n"
+            "extern \"C\" void func_A(void) {\n    Target(1);\n}\n"
+            "extern \"C\" void func_B(void) {\n    Target(2);\n}\n")
+    got = D.caller_site(text, "func_B", "Target")
+    return None if got == "Target(2);" else "func_B's call quoted as %r" % got
+
+
+@check("naming/dyn.py credits a hit to an unloaded overlay's function only when no loaded code owns the address",
+       "b11M6_buffs recorded 1665 field-mode hits at 0x021dde08 (another overlay's code mid-function) as calls of "
+       "ov024's ApplyEvasionBuffEffect, which the game called once")
+def _dyn_overlay_attribution():
+    import importlib.util
+    from types import SimpleNamespace
+    spec = importlib.util.spec_from_file_location("dyn", os.path.join(KIT, "naming", "dyn.py"))
+    Y = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(Y)
+    import graph
+    entry = 0x02200000
+    tables = {"main": ([], []),
+              "ov024": ([SimpleNamespace(kind="func", addr=entry, size=0x40, module="ov024")], [entry]),
+              "ov017": ([SimpleNamespace(kind="func", addr=entry - 0x100, size=0x200, module="ov017")], [entry - 0x100])}
+    g = SimpleNamespace(tables=tables)
+    g.owner = lambda m, a: graph.Graph.owner(g, m, a)
+    rec = Y.Recorder(None, g, None)
+    if rec.function(entry, [17]) is not None:
+        return "a hit inside loaded ov017 code was credited to unloaded ov024's function"
+    got = rec.function(entry, [])
+    return None if got is not None and got.module == "ov024" else "with nothing loaded the only start was not found"
+
+
+@check("kitpaths.fresh keeps a first run's path and gives every later run its own .rN",
+       "rerunning N4a_hostlost_notice overwrote the hostlost_000..010.png that a probe had cited")
+def _kitpaths_fresh():
+    import kitpaths
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        base = os.path.join(d, "hostlost").replace("\\", "/")
+        first = kitpaths.fresh(base)
+        open(base + ".log", "w").close()
+        second = kitpaths.fresh(base)
+        open(second + "_000.png", "w").close()
+        third = kitpaths.fresh(base)
+    want = (base, base + ".r2", base + ".r3")
+    return None if (first, second, third) == want else "runs got %s, want %s" % ((first, second, third), want)
+
+
+@check("every naming scenario that writes under the state directory numbers its runs",
+       "142 scenarios wrote fixed paths under $SP; reruns of N4a_hostlost_notice, M5_dqvc and b11M1_wipeout "
+       "overwrote files that landed rows cite")
+def _scenarios_number_runs():
+    folder = os.path.join(KIT, "naming", "scenarios")
+    writes = re.compile(r"open\([^)]*[\"']w|\.save\(|makedirs")
+    numbered = re.compile(r"kitpaths\.fresh|\.r\{|while os\.path\.exists")
+    bad = []
+    for f in sorted(os.listdir(folder)):
+        if f.endswith(".py"):
+            text = open(os.path.join(folder, f), encoding="utf-8").read()
+            if "kitpaths.SP" in text and writes.search(text) and not numbered.search(text):
+                bad.append(f)
+    return "fixed output paths: %s" % " ".join(bad[:12]) if bad else None
+
+
 @check("naming/names.py refuses a key that a region-only block declares as a different function",
        "JPN's own 1-argument func_02042764 (defined under #if defined(jpn) in func_02042738.cpp) would have "
        "taken the USA 3-argument function's name, since the rename is by token")

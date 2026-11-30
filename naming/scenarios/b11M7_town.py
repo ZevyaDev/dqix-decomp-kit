@@ -10,7 +10,7 @@ _spec.loader.exec_module(T)
 
 START = T.START
 GAME_STATE = 0x020F33D8
-LOG = os.path.join(kitpaths.SP, "names", "b11", "M7", "town_position.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M7", "town_position.log"))
 
 
 def play(F):

@@ -8,7 +8,7 @@ B = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(B)
 
 START = B.START
-OUT = os.path.join(kitpaths.SP, "names", "b11", "O2", "spellpages")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "O2", "spellpages"))
 
 
 def shot(F, name):

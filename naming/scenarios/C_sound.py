@@ -9,7 +9,7 @@ START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 def log_path(name):
     folder = os.path.join(kitpaths.SP, "names", "dyn", "probe", name)
     os.makedirs(folder, exist_ok=True)
-    return os.path.join(folder, "channels.log")
+    return kitpaths.fresh(os.path.join(folder, "channels")) + ".log"
 
 
 def probe_of(F):

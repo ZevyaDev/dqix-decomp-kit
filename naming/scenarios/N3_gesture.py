@@ -4,7 +4,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 HERO = 0x022bbbdc
-LOG = os.path.join(kitpaths.SP, "names/b6/N3/gesture_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b6/N3/gesture_mem.log"))
 
 
 def play(F):

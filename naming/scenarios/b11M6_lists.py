@@ -8,7 +8,7 @@ B = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(B)
 
 START = B.START
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M6", "lists")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M6", "lists"))
 SPELL_PAGES = 6
 ABILITY_PAGES = 16
 

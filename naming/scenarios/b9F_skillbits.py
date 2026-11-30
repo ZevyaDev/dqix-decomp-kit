@@ -8,7 +8,7 @@ RECORDS = GAME_STATE + 0x474
 RECORD_SIZE = 0x964
 LEARNED = 0x8EC
 SKILL = 0x106
-LOG = os.path.join(kitpaths.SP, "names", "b9", "F", "b9F_skillbits.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "F", "b9F_skillbits.log"))
 
 
 def play(F):

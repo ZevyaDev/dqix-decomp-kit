@@ -7,7 +7,7 @@ START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 KHEG, GARREK = 0, 3
 HURT_HP = 300
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M3", "heal")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M3", "heal"))
 
 
 def u32(F, addr):

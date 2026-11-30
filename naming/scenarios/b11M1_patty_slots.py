@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M1", "patty_slots")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M1", "patty_slots"))
 KEYS = [("A", 120), ("A", 180), ("Down", 30), ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120),
         ("A", 120), ("A", 150), ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120)]
 RECORDS = 0x020F384C

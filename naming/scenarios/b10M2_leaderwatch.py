@@ -5,7 +5,7 @@ import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 OBJECTS = 0x020F33D8 + 8
-LOG = os.path.join(kitpaths.SP, "names", "b10", "M2", "leaderwatch.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M2", "leaderwatch.log"))
 
 
 def snapshot(con):

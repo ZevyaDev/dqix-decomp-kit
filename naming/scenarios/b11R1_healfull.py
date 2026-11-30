@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 MEMBERS = (("Kheg", 0), ("Garrek", 3))
-OUT = os.path.join(kitpaths.SP, "names", "b11", "R1", "healfull")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "R1", "healfull"))
 
 
 def u32(F, addr):

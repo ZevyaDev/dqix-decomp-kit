@@ -16,7 +16,7 @@ PSYCHE_UP_PAGE = 10
 SUPER_HIGH = 4
 ATTACK_AT = int(os.environ.get("B9H_STAGE", str(SUPER_HIGH)))
 PSYCHE_ROUNDS = 8
-LOG = os.path.join(kitpaths.SP, "names", "b9", "H", f"b9H_psyche_stats_stage{ATTACK_AT}.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "H", f"b9H_psyche_stats_stage{ATTACK_AT}.log"))
 
 
 def u32(F, addr):

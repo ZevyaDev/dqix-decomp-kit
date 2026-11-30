@@ -12,7 +12,7 @@ START = B.START
 GAME_STATE = 0x020F33D8
 MENU_ORDER = (("Kheg", 0), ("Garrek", 3), ("Natalia", 2), ("Melanie", 1))
 ROUNDS = 16
-OUT = os.path.join(kitpaths.SP, "names", "b11", "R1", "hurtheal")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "R1", "hurtheal"))
 
 
 def u32(F, addr):

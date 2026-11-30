@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 OVERLAY = 0x02108D5C
-OUT = os.path.join(kitpaths.SP, "names/b7/M3/flash")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M3/flash"))
 
 
 def play(F):

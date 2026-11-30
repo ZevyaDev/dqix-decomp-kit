@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b12", "M5", "recruit_done")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b12", "M5", "recruit_done"))
 PART = [("A", 120), ("A", 180), ("Down", 30), ("Down", 30), ("Down", 30), ("A", 150), ("A", 150), ("A", 150),
         ("Up", 40), ("A", 150), ("A", 150), ("A", 150), ("A", 150), ("A", 150)]
 FINISH = [("Start", 90), ("A", 200), ("A", 200), ("A", 200), ("A", 200), ("A", 200), ("A", 200), ("A", 200),

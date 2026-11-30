@@ -7,7 +7,7 @@ import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/found_world.0.mst"}
 PLAY = kitpaths.PLAY
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M1", "join")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M1", "join"))
 WIRELESS = 0x020FEFEC
 
 

@@ -8,7 +8,7 @@ import kitpaths
 START = {"save": "states/guest.sav", "state": "states/mp_joined.1.mst"}
 PLAY = kitpaths.PLAY
 NOTICES = 0x02109030
-OUT = os.path.join(kitpaths.SP, "names", "b6", "N4a", "hostlost")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b6", "N4a", "hostlost"))
 
 
 def state(con):

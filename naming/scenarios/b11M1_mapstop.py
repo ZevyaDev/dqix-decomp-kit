@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav", "state": "states/grotto.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M1", "mapstop")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M1", "mapstop"))
 GAME_STATE = 0x020F33D8
 GROTTO = GAME_STATE + 0x63E4
 MAPS = GAME_STATE + 0x64F4

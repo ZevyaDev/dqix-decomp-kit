@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "saves/dq9ds_kheg_aug30.sav", "state": "states/field_battle.mst"}
 SPOTS = 0x02108FE4
 ZONE3D = 0x020FB3F0
-LOG = os.path.join(kitpaths.SP, "names", "b10", "M5", "flditem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M5", "flditem.log"))
 
 
 def dump(F, tag, out):

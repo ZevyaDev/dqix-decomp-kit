@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav", "state": "states/field_battle.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b11", "R1", "mapdiscard")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "R1", "mapdiscard"))
 
 
 def shot(F, name):

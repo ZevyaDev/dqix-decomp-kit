@@ -14,7 +14,7 @@ MEMBERS = (0, 1, 2, 3)
 MENU_ORDER = (0, 3, 2, 1)
 DEAD = 0x1
 ROUNDS = 16
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M1", "wipeout")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M1", "wipeout"))
 
 
 def u32(F, addr):

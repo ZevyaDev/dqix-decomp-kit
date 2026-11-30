@@ -4,7 +4,7 @@ import os
 import kitpaths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(kitpaths.SP, "names", "b9", "G")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "G"))
 SPECS = {0x020CF1A8: ("func_020cf1a8", 12), 0x020CF0FC: ("func_020cf0fc", 16)}
 
 

@@ -5,7 +5,7 @@ import kitpaths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME_STATE = 0x020F33D8
-OUT = os.path.join(kitpaths.SP, "names", "b9", "D", "battleitem")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "D", "battleitem"))
 
 
 def load(name):

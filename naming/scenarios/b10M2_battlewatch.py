@@ -13,7 +13,7 @@ START = battle.START
 CAMERA_SLOT = 0x020F33D8 + 0x3B0
 SPRITE_TEXT_SLOT = 0x02105244
 SUB_OBJ_PALETTE = 0x05000600
-LOG = os.path.join(kitpaths.SP, "names", "b10", "M2", "battlewatch.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M2", "battlewatch.log"))
 
 
 def snapshot(con):

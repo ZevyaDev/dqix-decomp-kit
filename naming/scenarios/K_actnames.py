@@ -50,6 +50,6 @@ def play(F):
     battle.wait(F, "battle", lambda: battle.byte(F, battle.BATTLE) != 0, 300)
     battle.wait(F, "menu", lambda: battle.hand(F) is not None, 900)
     dump(F, out)
-    path = os.path.join(kitpaths.SP, "names", "b3", "K", "actnames.log")
+    path = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b3", "K", "actnames")) + ".log"
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(out) + "\n")

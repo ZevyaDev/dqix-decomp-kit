@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 GAME_STATE = 0x020F33D8
 NATALIA, GARREK = 2, 3
-OUT = os.path.join(kitpaths.SP, "names/b7/M2/revive_cursed")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M2/revive_cursed"))
 
 
 def u32(F, addr):

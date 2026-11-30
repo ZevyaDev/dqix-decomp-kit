@@ -5,7 +5,7 @@ import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 GAME_STATE = 0x020F33D8
-LOG = os.path.join(kitpaths.SP, "names", "b10", "M6", "b10M6_camreset_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M6", "b10M6_camreset_mem.log"))
 
 
 def camera(F):

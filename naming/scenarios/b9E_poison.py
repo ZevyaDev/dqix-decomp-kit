@@ -13,7 +13,7 @@ GAME_STATE = 0x020F33D8
 GARREK = 3
 POISON_FLAG = 0x2
 DEFEND_ROUNDS = 3
-OUT = os.path.join(kitpaths.SP, "names", "b9", "E", "poison")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "E", "poison"))
 
 
 def u16(F, addr):

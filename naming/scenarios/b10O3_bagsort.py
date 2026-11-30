@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "O3", "shots")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "O3", "shots"))
 GAME_STATE = 0x020F33D8
 
 

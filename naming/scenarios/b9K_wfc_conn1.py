@@ -2,7 +2,7 @@ import os
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b9", "K", "conn1")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "K", "conn1"))
 
 
 def snap(F, label):

@@ -14,7 +14,7 @@ NO = T.NO
 YES = (232, 88)
 OBJ_PALETTE = (0x05000200, 0x05000600)
 DISPCNT = (0x04000000, 0x04001000)
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R1b")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R1b"))
 LOG = os.path.join(OUT, "yesno_palette.log")
 
 

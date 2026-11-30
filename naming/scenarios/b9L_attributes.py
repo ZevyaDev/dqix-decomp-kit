@@ -3,7 +3,7 @@ import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 MENU_ROW = int(os.environ.get("B9L_MENU_ROW", "2"))
-OUT = os.path.join(kitpaths.SP, "names", "b9", "L", f"attributes_row{MENU_ROW}")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "L", f"attributes_row{MENU_ROW}"))
 
 
 def shot(F, tag):

@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b9", "K", "priority")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "K", "priority"))
 NODES = [0x02259898, 0x02259888, 0x02259878, 0x02259868, 0x02259858, 0x02259848, 0x02259838,
          0x02259AC0, 0x02259AB0, 0x02259AA0, 0x02259A90, 0x02259A80]
 

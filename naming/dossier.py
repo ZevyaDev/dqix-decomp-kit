@@ -82,6 +82,11 @@ def call_site(text, name):
     return None
 
 
+def caller_site(text, caller, name):
+    body = definition(text, caller)
+    return (call_site(body, name) if body else None) or call_site(text, name)
+
+
 def label(g, key, moved):
     sym = g.by_key[key]
     return moved.get(sym.name, sym.name)
@@ -163,7 +168,7 @@ def dossier(g, sym, n_callers=12, n_lines=160):
     for key in picked:
         c = g.by_key[key]
         cfile = g.source_file(c)
-        site = call_site(read(repo, cfile), sym.name) if cfile else None
+        site = caller_site(read(repo, cfile), c.name, sym.name) if cfile else None
         out.append(f"  {label(g, key, moved)} [{c.module}] {cfile}: {site or '(asm or not found)'}")
     dyn = dynamic(sym)
     if dyn:

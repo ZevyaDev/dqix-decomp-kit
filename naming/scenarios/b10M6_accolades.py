@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 BITS = GAME_STATE + 0x104 + 0x7400
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M6", "accolades")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M6", "accolades"))
 
 
 def shot(F, name):

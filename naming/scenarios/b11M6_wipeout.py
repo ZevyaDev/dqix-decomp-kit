@@ -23,7 +23,7 @@ DEAD = 0x1
 POISON_FLAG = 0x2
 RAGE_BIT = 0x1000
 ROUNDS = 10
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M6", "wipeout")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M6", "wipeout"))
 
 
 def flags(F, index):

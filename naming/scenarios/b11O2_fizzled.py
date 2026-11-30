@@ -12,7 +12,7 @@ START = B.START
 GAME_STATE = 0x020F33D8
 NATALIA = 2
 SPELLS_BLOCKED = 0x100
-OUT = os.path.join(kitpaths.SP, "names", "b11", "O2", "fizzled")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "O2", "fizzled"))
 
 
 def u32(F, addr):

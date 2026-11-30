@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 LAYOUT = 0x0238DEC0
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M4", "krakalign")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M4", "krakalign"))
 WINDOW_ID = 0xF
 
 

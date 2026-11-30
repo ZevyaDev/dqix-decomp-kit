@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-LOG = os.path.join(kitpaths.SP, "names", "dyn", "probe", "N6_wfc_memory", "memory.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "dyn", "probe", "N6_wfc_memory", "memory.log"))
 WATCH = {"keyboard": 0x02250BFC, "keypad": 0x02250C00, "settings": 0x02290CFC, "link": 0x0224E53C}
 
 

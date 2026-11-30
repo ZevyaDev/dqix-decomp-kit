@@ -8,7 +8,7 @@ T = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(T)
 
 START = T.START
-LOG = os.path.join(kitpaths.SP, "names", "b9", "F", "b9F_krak_cancel.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "F", "b9F_krak_cancel.log"))
 
 
 def play(F):

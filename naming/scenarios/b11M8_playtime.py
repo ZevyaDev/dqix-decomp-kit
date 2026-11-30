@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 RECORDS = GAME_STATE + 0x7540
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M8")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M8"))
 LOG = os.path.join(OUT, "playtime_mem.log")
 
 

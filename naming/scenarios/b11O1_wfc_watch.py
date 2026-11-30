@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b11", "O1", "watch")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "O1", "watch"))
 SETUP = 0x02250C0C
 LIST_PAGE = 0x02290CC0
 ADDRESS_PAGE = 0x02290C98

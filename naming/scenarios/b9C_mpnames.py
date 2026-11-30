@@ -35,7 +35,7 @@ def dump_members(F, out):
 def play(F):
     import dqix_flows
     import kitpaths
-    path = os.path.join(kitpaths.SP, "names", "b9", "C", "mpnames.log")
+    path = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "C", "mpnames")) + ".log"
     with open(path, "w") as out:
         dqix_flows.boot_all(F)
         dqix_flows.leave_church(F, 0)

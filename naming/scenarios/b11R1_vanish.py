@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "saves/dq9ds_kheg_aug30.sav", "state": "states/field_battle.mst"}
 GAME_STATE = 0x020F33D8
 KHEG = 0
-OUT = os.path.join(kitpaths.SP, "names", "b11", "R1", "vanish")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "R1", "vanish"))
 
 
 def u32(F, addr):

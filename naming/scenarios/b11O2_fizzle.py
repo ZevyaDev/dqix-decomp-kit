@@ -14,7 +14,7 @@ SLIME = 0xC0
 SPELLS_BLOCKED = 0x100
 EXTRA_FIZZLES = 1
 MAX_ROUNDS = 16
-OUT = os.path.join(kitpaths.SP, "names", "b11", "O2", "fizzle")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "O2", "fizzle"))
 
 
 def u32(F, addr):

@@ -5,7 +5,7 @@ import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
-LOG = os.path.join(kitpaths.SP, "names/b6/N4a/camturn.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b6/N4a/camturn.log"))
 
 
 def u32(F, addr):

@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M5", "dropoff")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M5", "dropoff"))
 PARTY = 0x020F5DDC
 KEYS = [("A", 120), ("A", 180), ("Down", 30), ("A", 150), ("A", 150), ("A", 150), ("A", 150), ("A", 150),
         ("A", 150), ("A", 150), ("A", 150), ("A", 150)]

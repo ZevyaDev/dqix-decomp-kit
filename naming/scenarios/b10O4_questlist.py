@@ -17,7 +17,7 @@ def load(name):
 Q = load("quests")
 START = Q.START
 QUEST_LIST = 0x0217101C
-OUT = os.path.join(kitpaths.SP, "names", "dyn", "probe", "b10O4_questlist")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "dyn", "probe", "b10O4_questlist"))
 
 
 def text(raw):

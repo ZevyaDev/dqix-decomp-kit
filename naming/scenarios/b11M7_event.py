@@ -16,7 +16,7 @@ def load(name):
 E = load("event")
 START = E.START
 MUSIC_MANAGER = 0x02109BF4
-LOG = os.path.join(kitpaths.SP, "names", "b11", "M7", "event_music.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M7", "event_music.log"))
 
 
 def play(F):

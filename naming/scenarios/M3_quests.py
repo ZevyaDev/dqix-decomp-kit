@@ -10,7 +10,7 @@ MENU_CALLBACK_OVERLAY = 4
 QUEST_MENU = 0x0217101C
 FLAG_MANAGER = 0x02108844
 QUEST_MANAGER = 0x02109418
-OUT = os.path.join(kitpaths.SP, "names/b7/M3/quests")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M3/quests"))
 
 
 def press(F, key, wait):

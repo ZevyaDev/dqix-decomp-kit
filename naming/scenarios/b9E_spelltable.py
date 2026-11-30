@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 TABLE_WORD = 0x0238AFF0
 FILE_DATA = 0x02120EF4
-LOG = os.path.join(kitpaths.SP, "names", "b9", "E", "b9E_spelltable_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "E", "b9E_spelltable_mem.log"))
 
 
 def play(F):

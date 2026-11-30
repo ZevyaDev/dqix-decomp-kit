@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b11", "O2")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "O2"))
 
 
 def tap(F, log, key, wait, name=""):

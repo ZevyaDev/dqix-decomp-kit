@@ -12,7 +12,7 @@ START = K.START
 GAME_STATE = 0x020F33D8
 PARTY = 0x020F5DDC
 HERB = 0x55F0
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R1a", "krakheld")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R1a", "krakheld"))
 
 
 def play(F):

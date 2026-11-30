@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R2", "wfctest")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R2", "wfctest"))
 CONNECTION = 0x0224E53C
 
 

@@ -5,7 +5,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 PARTY = 0x020F5DDC
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R1a", "seed")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R1a", "seed"))
 STEPS = [("X", 60), ("A", 60), ("A", 60), ("Down", 20), ("Down", 20), ("Down", 20), ("Down", 20), ("A", 60)] + \
     [("R", 30)] * 14
 

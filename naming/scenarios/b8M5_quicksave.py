@@ -5,7 +5,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 RECORDS = GAME_STATE + 0x7540
-OUT = os.path.join(kitpaths.SP, "names", "b8", "M5")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "M5"))
 LOG = OUT + "/b8M5_quicksave_mem.log"
 SHOTS = OUT + "/quicksave_shots"
 

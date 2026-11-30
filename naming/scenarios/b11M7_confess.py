@@ -9,7 +9,7 @@ _spec.loader.exec_module(C)
 
 START = C.START
 MUSIC_MANAGER = 0x02109BF4
-LOG = os.path.join(kitpaths.SP, "names", "b11", "M7", "confess_music.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M7", "confess_music.log"))
 
 
 def play(F):

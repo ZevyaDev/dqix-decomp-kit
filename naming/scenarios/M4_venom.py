@@ -12,7 +12,7 @@ GAME_STATE = 0x020F33D8
 GARREK = 3
 POISONED = 0x2
 DEFEND_ROUNDS = 3
-LOG = os.path.join(kitpaths.SP, "names/b7/M4/M4_venom_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M4/M4_venom_mem.log"))
 
 
 def u16(F, addr):

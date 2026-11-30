@@ -5,7 +5,7 @@ import kitpaths
 
 START = {"save": "saves/story/011 - Arrival in Stornway.sav"}
 GAME_STATE = 0x020F33D8
-OUT = os.path.join(kitpaths.SP, "names", "b9", "A", "shots")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "A", "shots"))
 
 
 def shot(F, name):

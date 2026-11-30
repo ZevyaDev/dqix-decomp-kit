@@ -7,8 +7,8 @@ import kitpaths
 START = {"save": "states/guest.sav", "state": "states/mp_joined.1.mst"}
 PLAY = kitpaths.PLAY
 BATTLE = 0x02114E04
-LOG = os.path.join(kitpaths.SP, "names", "b10", "M6", "b10M6_mpjoin.log")
-SHOTS = os.path.join(kitpaths.SP, "names", "b10", "M6", "mpjoin")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M6", "b10M6_mpjoin.log"))
+SHOTS = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M6", "mpjoin"))
 ROUTE = [
     (["Down"], 30), (["Left"], 45), (["Down"], 80), (["Left"], 40), (["Down"], 60), (None, 150),
     (["Down"], 16), (["Right"], 94), (["Down"], 150), (None, 150),

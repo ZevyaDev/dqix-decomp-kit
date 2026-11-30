@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R2", "layout")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R2", "layout"))
 LAYOUT = 0x02352C70
 STOP_FRAME = 700
 

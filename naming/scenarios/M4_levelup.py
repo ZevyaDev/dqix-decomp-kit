@@ -11,8 +11,8 @@ START = B.START
 RECORDS = 0x020F384C
 STRIDE = 0x964
 PRIEST = 2
-LOG = os.path.join(kitpaths.SP, "names/b7/M4/M4_levelup_mem.log")
-SHOTS = os.path.join(kitpaths.SP, "names/b7/M4/levelup_shots")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M4/M4_levelup_mem.log"))
+SHOTS = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M4/levelup_shots"))
 
 
 def shot(F, path):

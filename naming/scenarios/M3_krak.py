@@ -6,7 +6,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 LAYOUT = 0x0238DEC0
-OUT = os.path.join(kitpaths.SP, "names/b7/M3/krak")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names/b7/M3/krak"))
 
 
 def press(F, key, wait):

@@ -4,7 +4,7 @@ import os
 import kitpaths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(kitpaths.SP, "names", "b7", "M5")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b7", "M5"))
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 
 PALETTE_ALLOCATOR = 0x0210CF88

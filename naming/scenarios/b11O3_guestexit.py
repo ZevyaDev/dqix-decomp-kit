@@ -9,7 +9,7 @@ START = {"save": "states/guest.sav", "state": "states/mp_joined.1.mst"}
 PLAY = kitpaths.PLAY
 ZONE = 0x020FB3F0
 GAME_STATE = 0x020F33D8
-OUT = os.path.join(kitpaths.SP, "names", "b11", "O3", "guestexit")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "O3", "guestexit"))
 
 
 def play(F):

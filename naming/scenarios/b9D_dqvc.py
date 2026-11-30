@@ -6,7 +6,7 @@ START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 GAME_STATE = 0x020F33D8
 BAG = 0x020F5DDC
 FLAGS = 0x02108844 + 0x8C
-OUT = os.path.join(kitpaths.SP, "names", "b9", "D", "dqvc")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "D", "dqvc"))
 STEPS = [
     ("A", 90), ("A", 90), ("A", 90), ("A", 90), ("Down", 30), ("A", 150), ("A", 120),
     ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120), ("A", 120),

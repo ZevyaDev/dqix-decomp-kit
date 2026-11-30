@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M1", "door")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M1", "door"))
 
 
 def shot(F, tag):

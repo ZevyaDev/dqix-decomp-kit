@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M4", "choicetouch")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M4", "choicetouch"))
 CHOICE_LIST = 0x02115384
 TOUCH_CURSOR = CHOICE_LIST + 0x20
 ENTRY = 1

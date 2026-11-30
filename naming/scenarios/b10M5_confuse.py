@@ -13,7 +13,7 @@ GAME_STATE = 0x020F33D8
 SLIME = 0xC0
 CONFUSED = 0x20
 ROUNDS = 8
-OUT = os.path.join(kitpaths.SP, "names", "b10", "M5", "confuse")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M5", "confuse"))
 
 
 def u32(F, addr):

@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "R2", "unload")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "R2", "unload"))
 GAME_STATE = 0x020F33D8
 NPC_MANAGER = 0x021075F4
 

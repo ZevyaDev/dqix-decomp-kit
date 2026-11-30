@@ -5,7 +5,7 @@ import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 TABLE = 0x020F33D8 + 0x572C
-LOG = os.path.join(kitpaths.SP, "names", "b9", "E", "b9E_skilltable_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "E", "b9E_skilltable_mem.log"))
 
 
 def play(F):

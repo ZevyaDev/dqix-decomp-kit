@@ -78,10 +78,13 @@ class Recorder:
         return found
 
     def function(self, entry, loaded):
-        for group in (["main", "itcm", "dtcm"], [f"ov{i:03d}" for i in loaded]):
+        resident = ["main", "itcm", "dtcm"] + [f"ov{i:03d}" for i in loaded]
+        for group in (resident[:3], resident[3:]):
             found = self.starts(group, entry)
             if found:
                 return found[0]
+        if any(m in self.g.tables and self.g.owner(m, entry) for m in resident):
+            return None
         found = self.starts([m for m in self.g.tables if m.startswith("ov")], entry)
         return found[0] if len(found) == 1 else None
 

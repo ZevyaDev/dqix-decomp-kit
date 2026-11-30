@@ -12,7 +12,7 @@ START = K.START
 GAME_STATE = 0x020F33D8
 TABLE = GAME_STATE + 0x7AC4
 ENTRIES = 0x1D7
-LOG = os.path.join(kitpaths.SP, "names", "b10", "M6", "b10M6_krakrecipes_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "M6", "b10M6_krakrecipes_mem.log"))
 
 
 def table(F):

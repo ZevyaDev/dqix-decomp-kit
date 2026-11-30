@@ -5,7 +5,7 @@ import kitpaths
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 LAYOUT = 0x0238DEC0
-OUT = os.path.join(kitpaths.SP, "names", "b8", "M3", "krakpage")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "M3", "krakpage"))
 
 
 def play(F):

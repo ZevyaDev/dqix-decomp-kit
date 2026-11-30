@@ -6,7 +6,7 @@ START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 GAME_STATE = 0x020F33D8
 NATALIA, GARREK = 2, 3
 POISONED, CURSED = 2, 4
-OUT = os.path.join(kitpaths.SP, "names", "b8", "M2", "purify")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "M2", "purify"))
 
 
 def u32(F, addr):

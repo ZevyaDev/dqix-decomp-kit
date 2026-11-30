@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b9", "K", "aoss")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "K", "aoss"))
 AOSS = 0x0224E6E0
 SOUND = 0x02290D00
 DIALOG = 0x02290D10

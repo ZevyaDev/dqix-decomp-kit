@@ -3,7 +3,7 @@ import struct
 import kitpaths
 
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
-OUT = os.path.join(kitpaths.SP, "names", "b8", "O2", "watch")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b8", "O2", "watch"))
 STACK = 0x0224C980
 SCREENS = {"apList": 0x02290C8C, "settings": 0x02290CA0}
 WORKERS = {"e580": 0x0224E580, "e588": 0x0224E588}

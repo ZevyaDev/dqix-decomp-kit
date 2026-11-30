@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b10", "O3", "shots")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b10", "O3", "shots"))
 PROFILE_MENU = 0x02388BAC
 WINDOW_MANAGER = PROFILE_MENU + 0xAC
 

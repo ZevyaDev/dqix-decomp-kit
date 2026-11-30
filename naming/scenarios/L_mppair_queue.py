@@ -76,7 +76,7 @@ def play(F):
     finally:
         folder = os.path.join(kitpaths.SP, "names", "dyn", "probe", "L_mppair_queue")
         os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, "queues.log"), "w", encoding="utf-8", newline="\n") as fh:
+        with open(kitpaths.fresh(os.path.join(folder, "queues")) + ".log", "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(out) + "\n")
         if host in F.cons:
             F.cons.remove(host)

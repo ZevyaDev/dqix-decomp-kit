@@ -12,7 +12,7 @@ START = B.START
 GAME_STATE = 0x020F33D8
 COMBATANTS = (0, 1, 2, 3, 0xC0)
 EVERY = 100
-LOG = os.path.join(kitpaths.SP, "names", "b9", "B", "battlepos_mem.log")
+LOG = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b9", "B", "battlepos_mem.log"))
 
 
 def u32(F, addr):

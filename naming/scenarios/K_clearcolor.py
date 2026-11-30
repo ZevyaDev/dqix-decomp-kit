@@ -43,10 +43,10 @@ def play(F):
     probe.hit = hit
     try:
         F.run(163)
-        shot(F, os.path.join(folder, "clear_red_163.png"))
+        shot(F, kitpaths.fresh(os.path.join(folder, "clear_red_163")) + ".png")
         out.append(f"{con.frames} shot clear_red_163.png")
     finally:
         probe.hit = forward
         con.remove_point(point)
-        with open(os.path.join(folder, "clearcolor.log"), "w", encoding="utf-8", newline="\n") as fh:
+        with open(kitpaths.fresh(os.path.join(folder, "clearcolor")) + ".log", "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(out) + "\n")

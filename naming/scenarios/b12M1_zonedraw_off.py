@@ -3,7 +3,7 @@ import os
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b12", "M1", "zonedraw_off")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b12", "M1", "zonedraw_off"))
 DRAW_ZONE = 0x02016874
 RETURN_AT_ONCE = bytes.fromhex("1eff2fe1")
 

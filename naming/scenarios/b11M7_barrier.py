@@ -10,7 +10,7 @@ _spec.loader.exec_module(T)
 
 START = T.START
 T.ROUNDS = 30
-OUT = os.path.join(kitpaths.SP, "names", "b11", "M7", "barrier")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b11", "M7", "barrier"))
 LOG = os.path.join(OUT, "barrier_rounds.log")
 B = T.B
 WATCH = ((T.LAURA, 0x2, "fire"), (T.SPIDER, 0x4, "ice"))
