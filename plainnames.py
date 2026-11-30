@@ -1131,6 +1131,7 @@ class Applier:
         self.wants = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(set)))
         self.conflicts = collections.defaultdict(set)
         self.defines = collections.defaultdict(list)
+        self.live = {}
         self.misses = []
 
     def read(self, rel):
@@ -1147,12 +1148,28 @@ class Applier:
                         for m in DEFINE.finditer(self.read(rel)):
                             self.defines[m.group(1)].append((rel, m.start()))
 
-    def macro_for(self, rel, name):
+    def macro_for(self, rel, name, off=None):
         sites = self.defines.get(name, [])
-        if any(s[0] == rel for s in sites):
-            return rel, name
+        here = [start for f, start in sites if f == rel]
+        if here:
+            return rel, name, self.effective(rel, here, off)
         headers = {s[0] for s in sites if s[0].startswith("include/")}
-        return (headers.pop(), name) if len(headers) == 1 else None
+        return (headers.pop(), name, None) if len(headers) == 1 else None
+
+    def effective(self, rel, starts, off):
+        if off is None:
+            return None
+        import offsetmembers
+        data = self.read(rel)
+        if rel not in self.live:
+            self.live[rel] = offsetmembers.line_regions(data.decode(errors="replace"), offsetmembers.REGIONS)
+        live = self.live[rel]
+        chosen = set()
+        for region in live[data.count(b"\n", 0, off)]:
+            above = [s for s in starts if s < off and region in live[data.count(b"\n", 0, s)]]
+            if above:
+                chosen.add(max(above))
+        return frozenset(chosen) or None
 
     def run(self):
         deletions = collections.defaultdict(list)
@@ -1175,14 +1192,15 @@ class Applier:
                     self.spans[rel].append((at, at + len(old_b), new_b))
                     continue
                 m = BNAME.match(data, off)
-                macro = self.macro_for(rel, m.group(0)) if m else None
+                macro = self.macro_for(rel, m.group(0), off) if m else None
                 if macro:
                     self.wants[macro][old_b][new_b].add(rel)
                 else:
                     self.misses.append(f"{rel}:{off} {old} -> {new}")
-        for (rel, name), wants in self.wants.items():
+        for (rel, name, at), wants in self.wants.items():
             data = self.read(rel)
-            bodies = [macro_body(data, start) for f, start in self.defines[name] if f == rel]
+            bodies = [macro_body(data, start) for f, start in self.defines[name]
+                      if f == rel and (at is None or start in at)]
             for old_b, news in wants.items():
                 if len(news) > 1:
                     for new_b, sources in news.items():

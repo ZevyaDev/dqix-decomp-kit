@@ -1023,6 +1023,34 @@ def _names_undecided_gate():
     return None
 
 
+@check("plainnames renames a macro body only in the definition its renamed use expands, not the other "
+       "region block's copy",
+       "batch 14 renamed Struct_ov009_021842a0::unknown_c4c_ through TAB_CURSOR in func_ov009_02188ee8.cpp's "
+       "JPN block, and the USA block's own TAB_CURSOR over another struct took cursorX_c4c_ too: USA did not build")
+def _plainnames_macro_region_definition():
+    P = load("plainnames")
+    src = ("struct Struct_02001000 { int unknown_0_; int unknown_4_; };\n"
+           "struct Struct_02002000 { int unknown_0_; int unknown_4_; };\n"
+           "#if defined(jpn)\n"
+           "#define READ_IT(p) ((p)->unknown_4_)\n"
+           "extern \"C\" int func_02001000(struct Struct_02001000* arg0) { return READ_IT(arg0); }\n"
+           "#else\n"
+           "#define READ_IT(p) ((p)->unknown_4_)\n"
+           "extern \"C\" int func_02001000(struct Struct_02002000* arg0) { return READ_IT(arg0); }\n"
+           "#endif\n")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "", {"src/a.cpp": src})
+        _, misses = P.rename_scoped(root, {"Struct_02001000::unknown_4_": "count_4_"},
+                                    up=P.Upstream(f"{root}/upstream"))
+        got = open(f"{root}/src/a.cpp").read()
+    want = src.replace("int unknown_0_; int unknown_4_; };\nstruct Struct_02002000",
+                       "int unknown_0_; int count_4_; };\nstruct Struct_02002000", 1).replace(
+        "#if defined(jpn)\n#define READ_IT(p) ((p)->unknown_4_)", "#if defined(jpn)\n#define READ_IT(p) ((p)->count_4_)")
+    if misses or got != want:
+        return "misses %s, got:\n%s" % (misses, got)
+    return None
+
+
 @check("naming check leaves a kept-plain row out of UPSTREAM CALLER: it renames nothing",
        "batch 14 kept Struct_02012fa4::unknown_14_ plain because upstream's GameResources.h uses the type by "
        "that name, and check refused the plain row as UPSTREAM CALLER while the gate refused it missing")
