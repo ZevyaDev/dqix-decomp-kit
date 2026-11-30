@@ -29,7 +29,7 @@ import kitpaths
 DATA_JSON = os.path.join(HERE, "play", "data.json")
 ASSET = "dqix-play-data.zip"
 MELONDS_URL = "https://github.com/ZevyaDev/melonDS"
-MELONDS_MIN = "39e48836bb16741f2fa9dde4fdd0ea29cb456c30"
+MELONDS_MIN = "472c19925353f85054a192389db8123579dd920c"
 PACKAGES = ("capstone", "PIL", "yaml", "numpy")
 SMOKE = ("states/host.sav", "states/inn.0.mst")
 POS_ADDR = 0x0210A134

@@ -718,9 +718,10 @@ def _dossier_caller_site():
     return None if got == "Target(2);" else "func_B's call quoted as %r" % got
 
 
-@check("naming/dyn.py credits a hit to an unloaded overlay's function only when no loaded code owns the address",
+@check("naming/dyn.py credits a call to the overlay whose bytes are at the entry, not a whole-overlay guess",
        "b11M6_buffs recorded 1665 field-mode hits at 0x021dde08 (another overlay's code mid-function) as calls of "
-       "ov024's ApplyEvasionBuffEffect, which the game called once")
+       "ov024's ApplyEvasionBuffEffect, which the game called once; b10O4_cure lost 25 of 79 AppendActionEffect "
+       "calls at f971, where half of ov024's sample windows held other bytes and it read as not loaded")
 def _dyn_overlay_attribution():
     import importlib.util
     from types import SimpleNamespace
@@ -734,9 +735,16 @@ def _dyn_overlay_attribution():
               "ov017": ([SimpleNamespace(kind="func", addr=entry - 0x100, size=0x200, module="ov017")], [entry - 0x100])}
     g = SimpleNamespace(tables=tables)
     g.owner = lambda m, a: graph.Graph.owner(g, m, a)
-    rec = Y.Recorder(None, g, None)
+    resident = []
+    rec = Y.Recorder(None, g, SimpleNamespace(resident_at=lambda addr, con: resident))
+    resident[:] = [17]
     if rec.function(entry, [17]) is not None:
         return "a hit inside loaded ov017 code was credited to unloaded ov024's function"
+    resident[:] = [24]
+    got = rec.function(entry, [0, 17])
+    if got is None or got.module != "ov024":
+        return "ov024's own bytes at the entry, missed by the whole-overlay check, were not credited to ov024"
+    resident[:] = []
     got = rec.function(entry, [])
     return None if got is not None and got.module == "ov024" else "with nothing loaded the only start was not found"
 
