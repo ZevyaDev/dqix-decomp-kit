@@ -3,7 +3,9 @@
     python naming/fields.py [--region usa] TYPE...    every field of TYPE, plain or named, and the functions using it
 
 TYPE is a type name, `Owner::*` or a member key `Owner::unknown_4_`. A type's users are the functions that read
-or write its fields. rank.py ranks types with plain fields by their users, beside functions and globals.
+or write its fields. rank.py ranks types with plain fields by their users, beside functions and globals;
+names.py check needs a row for each plain parameter, local and used field of a batch's functions. The
+census is cached per decomp HEAD in $SP/names/census/<region>.json while src, include and config are clean.
 """
 import collections
 import os
@@ -12,9 +14,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kitpaths
+import namerules
 import plainnames
 
 PLAIN = re.compile(r"unknown\d*_[0-9a-f]+_(?:\d+_)?")
+SOURCES = (".c", ".cpp", ".h", ".hpp", ".inc", "symbols.txt")
 
 
 class Type:
@@ -41,8 +45,20 @@ def module_of(addr):
     return "?" if not addr else "main" if addr[0] == 0 else f"ov{addr[0] - 1:03d}"
 
 
-def census(tree=None, region="usa"):
-    tree = tree or kitpaths.REPO
+class Census(dict):
+    def __init__(self, types=(), functions=None):
+        super().__init__(types)
+        self.functions = functions if functions is not None else {}
+
+    def function(self, name):
+        return self.functions.get(name, {"fields": set(), "slots": set()})
+
+
+def own_name(qualified):
+    return qualified.rpartition("::")[2]
+
+
+def scan(tree, region):
     model = plainnames.scan_tree(tree, plainnames.sources(tree), [region])
     decls = model.decls
     aliases = {}
@@ -55,26 +71,92 @@ def census(tree=None, region="usa"):
         return (d["n"] if d and d.get("n") else None) or aliases.get(rec)
 
     addrs, _ = plainnames.symbol_tables(tree)
-    types = {}
+    out = Census()
+
+    def function(fn):
+        f = decls.get(fn)
+        if not f or f["k"] != "D":
+            return None, None
+        return f, out.functions.setdefault(own_name(f["q"]), {"fields": set(), "slots": set()})
+
     for d in decls.values():
         if d["k"] == "F" and d["n"]:
             name = type_name(d["owner"])
             if name:
-                types.setdefault(name, Type(name)).fields.setdefault(d["n"], d["off"])
+                out.setdefault(name, Type(name)).fields.setdefault(d["n"], d["off"])
+        elif d["k"] in ("P", "V") and d["n"] and namerules.SLOT.fullmatch(d["n"]):
+            for fn in d.get("fns", [d["fn"]]):
+                info = function(fn)[1]
+                if info is not None:
+                    info["slots"].add(d["n"])
     for fn, used in model.uses.items():
-        f = decls.get(fn)
-        if not f or f["k"] != "D":
+        f, info = function(fn)
+        if f is None:
             continue
         where = module_of(addrs.get(f.get("m")) or addrs.get(f["q"]) or plainnames.addr_from(f["q"]))
         for target in used:
             d = decls.get(target)
             if not d or d["k"] != "F" or not d["n"]:
                 continue
-            t = types.get(type_name(d["owner"]))
+            t = out.get(type_name(d["owner"]))
             if t is not None:
                 t.users[f["q"]] = where
                 t.field_users[d["n"]].add(f["q"])
-    return types
+                info["fields"].add((t.name, d["n"]))
+    return out
+
+
+def head_of(tree):
+    import subprocess
+    git = ["git", "-C", tree]
+    head = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True)
+    dirty = subprocess.run(git + ["status", "--porcelain", "--", "src", "include", "config"],
+                           capture_output=True, text=True)
+    changed = [line for line in dirty.stdout.splitlines() if line.rstrip().endswith(SOURCES)]
+    if head.returncode or dirty.returncode or changed:
+        return None
+    return head.stdout.strip()
+
+
+def dump(c, head):
+    return {"head": head,
+            "types": {n: {"fields": t.fields, "users": t.users,
+                          "field_users": {f: sorted(u) for f, u in t.field_users.items()}} for n, t in c.items()},
+            "functions": {n: {"fields": sorted(i["fields"]), "slots": sorted(i["slots"])}
+                          for n, i in c.functions.items()}}
+
+
+def load(data):
+    c = Census()
+    for n, d in data["types"].items():
+        t = c[n] = Type(n)
+        t.fields, t.users = d["fields"], d["users"]
+        t.field_users.update({f: set(u) for f, u in d["field_users"].items()})
+    c.functions = {n: {"fields": {tuple(f) for f in i["fields"]}, "slots": set(i["slots"])}
+                   for n, i in data["functions"].items()}
+    return c
+
+
+def same_path(a, b):
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def census(tree=None, region="usa"):
+    import json
+    tree = tree or kitpaths.REPO
+    head = head_of(tree)
+    path = os.path.join(kitpaths.SP, "names", "census", f"{region}.json")
+    if head and os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if data.get("head") == head and same_path(data.get("tree", ""), tree):
+            return load(data)
+    c = scan(tree, region)
+    if head:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(dict(dump(c, head), tree=tree), fh)
+    return c
 
 
 def owner_of(key):

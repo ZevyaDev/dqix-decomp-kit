@@ -64,9 +64,12 @@ evidence lives in the ledger.
     python naming/dyn.py only <scenario> <other>   functions one scenario reaches and the others do not
     python naming/dyn.py probe <scenario> <key>... arguments, callers, returns, memory, screenshots
     python naming/dyn.py show <key> [scenario]     what probes recorded (the dossier shows it too)
-    python naming/names.py import rows.jsonl       {key, stem, evidence: [...], by}
+    python naming/names.py import rows.jsonl       {key, stem, evidence: [...], by}; {key, plain: true, ...}
+                                                   keeps a field, parameter or local plain, with why
     python naming/names.py accept KEY...           after the audit; reject KEY WHY otherwise
-    python naming/names.py check                   keys exist, finals are free, locals have a named function
+    python naming/names.py check                   keys exist, finals are free, locals have a named function,
+                                                   nothing UNDECIDED: every plain parameter, local and used
+                                                   field of the batch's functions and types has a row
     bash naming/namesland.sh [--dry]               integration tree, prready, ninja check + sha1 x3, publish
 
 The ledger is `$SP/names/ledger.jsonl` (`DQIX_NAMES_LEDGER` overrides it); the last row per key wins;

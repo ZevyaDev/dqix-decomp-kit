@@ -973,6 +973,56 @@ def _naming_rank_types():
     return None
 
 
+@check("naming check refuses a batch whose functions or types leave a plain parameter, local or used field "
+       "without a row, and a kept-plain row decides one",
+       "batch 14 had 841 accepted rows and left 320 fields and 14 parameters and locals of its own functions "
+       "plain with no decision; fields were named at 5% against 22% of functions")
+def _names_undecided_gate():
+    N = load("naming/names")
+    F = load("naming/fields")
+    src = ("struct Struct_02001000 { int unknown_0_; int count_4_; int unknown_8_; };\n"
+           "extern \"C\" int func_02001000(struct Struct_02001000* arg0, int arg1) {\n"
+           "    int var0 = arg0->unknown_0_ + arg1;\n"
+           "    return var0 + arg0->count_4_;\n"
+           "}\n")
+    symbols = ("func_02001000"
+               " kind:function(arm,size=0x20) addr:0x02001000\n")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, symbols, {"src/a.cpp": src})
+        census = F.census(root)
+
+        def accepted(key, stem):
+            return dict(N.proposal(key, stem, ["src: x"], "t"), status="accepted")
+
+        fn, ty = accepted("func_02001000", "AddCount"), accepted("Struct_02001000", "Counter")
+        got = N.undecided(root, {fn["key"]: fn, ty["key"]: ty}, [fn, ty], census)
+        want = ["UNDECIDED func_02001000: Struct_02001000::unknown_0_ func_02001000::arg0 func_02001000::arg1 "
+                "func_02001000::var0 (name each, or names.py plain KEY WHY)",
+                "UNDECIDED Struct_02001000: Struct_02001000::unknown_0_ (name each, or names.py plain KEY WHY)"]
+        if got != want:
+            return "undecided: %s" % got
+        kept = dict(N.row_of({"key": "Struct_02001000::unknown_0_", "plain": True, "evidence": ["only summed"]}, "t"),
+                    status="landed")
+        rows = [fn, ty, kept] + [accepted(f"func_02001000::{s}", n) for s, n in
+                                 (("arg0", "counter"), ("arg1", "extra"), ("var0", "total"))]
+        ledger = {r["key"]: r for r in rows}
+        if N.undecided(root, ledger, [fn, ty], census):
+            return "still undecided: %s" % N.undecided(root, ledger, [fn, ty], census)
+        if N.apply(root, ledger, [dict(kept, status="accepted")]) != ([], []):
+            return "a kept-plain row renamed something"
+    for bad in ("func_02001000", "Struct_02001000::count_4_"):
+        try:
+            N.plain_row(bad, ["x"], "t")
+            return "kept %s plain" % bad
+        except ValueError:
+            pass
+    md = "- `Struct_02001000::unknown_0_` stays plain\n  - only summed\n"
+    back = [N.row_of(r, "t") for r in N.evidence_rows(md)]
+    if [(r["key"], r["kind"], r["evidence"]) for r in back] != [("Struct_02001000::unknown_0_", "plain", ["only summed"])]:
+        return "evidence round trip: %s" % back
+    return None
+
+
 @check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
        "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
        "address, and recorded 0 calls")

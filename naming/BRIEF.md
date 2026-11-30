@@ -60,22 +60,25 @@ functions`): a grep of the sources counts a function's JPN and USA/EUR `#if` cop
 
 ## Insides
 
-A function is done only when every parameter and local in every region's body is named, in the same
-batch as the function (`func_X::arg0` -> `soundId`); the dossier's `PLAIN INSIDES` line lists what is
-left. A loop index is `i` (`j` inside it); otherwise say what the value is. Name the members the
-function touches whose meaning its code shows (`Struct_02108760::unknown_b4_` -> `currentBank`, final
-`currentBank_b4_`), including the type itself; a member whose meaning shows only in other functions is
-named in their batch, and the dossier keeps listing it until then. A member rename lands on every
-declaration of that type's member: grep them, and skip the member when another unit declares that
+A function is done only when every parameter, local and plain field it uses has a row in the same
+batch as the function; the dossier's `DECIDE` line lists them, and `names.py check` refuses the batch
+(`UNDECIDED`) while one is missing. Name each one (`func_X::arg0` -> `soundId`;
+`Struct_02108760::unknown_b4_` -> `currentBank`, final `currentBank_b4_`). A loop index is `i` (`j`
+inside it); otherwise say what the value is. For a field, read the other functions the type dossier
+lists for it before naming it. Keep a key plain only when no use shows what it holds:
+`{"key": "Struct_x::unknown_8_", "plain": true, "evidence": ["func_X and func_Y only copy it to
+func_Z's argument"], "by": "<your id>"}`; the reason names the uses you read. A member rename lands on
+every declaration of that type's member: grep them, and skip the member when another unit declares that
 offset as padding, an array, or a different type.
 
 ## Types
 
 A type key (`Struct_020a1234`, or `Owner::*` for any type) is the whole struct: the type itself when its
 name is plain, and every plain field. `python $KIT/naming/dossier.py 'Owner::*'` lists each field with
-the functions that read or write it. Read those functions, not one of them, and name every plain field
-whose meaning their code shows, in the same batch. A field no function uses, or whose uses do not show
-what it holds, stays plain. A field row cites the users it rests on (`src: func_X compares it with the
+the functions that read or write it. Read those functions, not one of them, and give every plain field
+some function uses a row in the same batch: a name, or a kept-plain row when the uses do not show what
+it holds (`check` refuses the batch otherwise). A field no function uses needs no row. A field row cites
+the users it rests on (`src: func_X compares it with the
 party size before adding a member`); a field whose meaning rests on behavior (a counter, a state, a
 timer) carries `dyn:` evidence from a probe of a function that reads it.
 
@@ -87,5 +90,6 @@ for every caller, is it consistent with landed names, and is it the namer's own 
 identifier from an external source (an SDK-style `NNS_`/`OS_` name, another project's name)? Does a
 function that is not plain carry `dyn:` evidence from a probe, and does the recorded probe
 (`dyn.py show`, its PNGs) say what the row claims? Does a field row's meaning hold in every function
-the type dossier lists for that field? Reply per key `accept` or `reject: <why>`. Reject
-when in doubt.
+the type dossier lists for that field? For a kept-plain row, do the uses it cites really not show what
+the key holds? Reject it when one of them does: the key gets a name instead. Reply per key `accept` or
+`reject: <why>`. Reject when in doubt.

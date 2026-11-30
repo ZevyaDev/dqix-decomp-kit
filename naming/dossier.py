@@ -5,7 +5,8 @@
 Prints the definition, the callees and loaded symbols with their current names and strings, call sites
 from up to N callers spread over modules, dynamic observations from $SP/names/dyn, and ledger rows.
 For a type (`Struct_x`, `Owner::*`, `Owner::unknown_4_`): every field, plain or named, with up to N of
-the functions that use it (fields.py).
+the functions that use it (fields.py). For a function, DECIDE lists the plain parameters, locals and
+used fields that still need a row before `names.py check` passes its batch.
 """
 import glob
 import json
@@ -122,7 +123,7 @@ def site_counts(g, sym):
     return "SITES (call instructions in the ROM, per region) " + " | ".join(out)
 
 
-def dossier(g, sym, n_callers=12, n_lines=160):
+def dossier(g, sym, n_callers=12, n_lines=160, census=None):
     rows = ledger_mod.rows()
     moved = {r["key"]: r["final"] for r in rows.values() if r["status"] == "landed" and "::" not in r["key"]}
     repo = g.repo
@@ -143,6 +144,15 @@ def dossier(g, sym, n_callers=12, n_lines=160):
         slots, members = plain_insides(body)
         if slots or members:
             out.append(f"PLAIN INSIDES {' '.join(slots)}" + (f" | members {' '.join(members)}" if members else ""))
+        if census is not None:
+            info = census.function(sym.name)
+            need = [f"{sym.name}::{s}" for s in sorted(info["slots"])]
+            need += sorted(f"{t}::{f}" for t, f in info["fields"] if fields.PLAIN.fullmatch(f))
+            open_keys = [k for k in need if rows.get(k, {}).get("status") not in ("proposed", "accepted")
+                         and not (rows.get(k, {}).get("status") == "landed" and rows[k].get("kind") == "plain")]
+            if open_keys:
+                out.append(f"DECIDE (a row each, a name or `names.py plain KEY WHY`, or the batch is refused) "
+                           f"{' '.join(open_keys)}")
         callees = [label(g, k, moved) for k in sorted(g.callees[sym.key])]
         if callees:
             out.append("CALLS " + " ".join(callees))
@@ -202,13 +212,12 @@ def main():
     if not names:
         sys.exit(__doc__)
     g = Graph()
-    types = None
+    types = fields.census()
     for name in names:
         sym = None if TYPE_KEY.match(name) else g.lookup(name)
         if sym:
-            print(dossier(g, sym, n_callers, n_lines))
+            print(dossier(g, sym, n_callers, n_lines, types))
         else:
-            types = fields.census() if types is None else types
             t = types.get(fields.owner_of(name))
             print(type_dossier(t, n_callers) if t else f"NOT FOUND {name}")
         print()

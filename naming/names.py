@@ -1,8 +1,11 @@
 """The naming pass's ledger: what each plain name becomes, the evidence for it, and whether it landed.
 
     python naming/names.py add KEY STEM EVIDENCE... [--by WHO]
-    python naming/names.py import FILE             JSON lines {key, stem, evidence: [...], by}, or the
-                                                   markdown `evidence` prints (a pull request's body)
+    python naming/names.py plain KEY WHY... [--by WHO]   keep a field, parameter or local plain: its uses do not
+                                                   show what it holds
+    python naming/names.py import FILE             JSON lines {key, stem, evidence: [...], by} ({key, plain: true,
+                                                   evidence, by} keeps it plain), or the markdown `evidence`
+                                                   prints (a pull request's body)
     python naming/names.py accept KEY...           proposed -> accepted (the audit passed)
     python naming/names.py reject KEY WHY
     python naming/names.py landed COMMIT KEY...    accepted -> landed, for rows a merged pull request landed
@@ -15,7 +18,9 @@
 A key is the plain name in the tree (namerules.py): `func_ov012_021e4bc8`, `data_02101234`,
 `Struct_020a1234`, `Struct_020a1234::unknown_34_`, `func_02012345::arg0`. The final name is the stem plus
 the key's address or member offset. Parameter and local names need their function named in the same
-batch or before. The ledger is $SP/names/ledger.jsonl; the last row for a key wins.
+batch or before. `check` and `land` refuse a batch (UNDECIDED) while a function in it has a plain
+parameter, local or used field (`fields.py`), or a type in it a plain field some function uses, that no
+row of the batch names or keeps plain. The ledger is $SP/names/ledger.jsonl; the last row for a key wins.
 """
 import glob
 import json
@@ -73,9 +78,27 @@ def proposal(key, stem, evidence, by):
             "status": "proposed", "t": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
+def plain_row(key, evidence, by):
+    outer, sep, inner = key.partition("::")
+    member = namerules.MEMBER.fullmatch(inner)
+    if not sep or not (namerules.SLOT.fullmatch(inner) or member and member.group(1).startswith("unknown")):
+        raise ValueError(f"{key}: only a plain field, parameter or local can be kept plain")
+    evidence = [e for e in evidence if e.strip()]
+    if not evidence:
+        raise ValueError(f"{key}: no reason")
+    return {"key": key, "stem": None, "final": inner, "kind": "plain", "evidence": evidence, "by": by,
+            "status": "proposed", "t": time.strftime("%Y-%m-%dT%H:%M:%S")}
+
+
+def row_of(r, by):
+    if r.get("plain"):
+        return plain_row(r["key"], r.get("evidence", []), r.get("by", by))
+    return proposal(r["key"], r["stem"], r.get("evidence", []), r.get("by", by))
+
+
 def revision(row, ledger):
     old = ledger.get(row["key"])
-    if not old or (old["status"] != "landed" and not old.get("was")):
+    if not old or old.get("kind") == "plain" or (old["status"] != "landed" and not old.get("was")):
         return row
     was = old["final"] if old["status"] == "landed" else old["was"]
     if was == row["final"]:
@@ -99,8 +122,12 @@ def evidence_rows(text):
     out, row = [], None
     for line in text.splitlines():
         head = re.match(r"- `([^`]+)` -> `([^`]+)`\s*$", line)
+        kept = re.match(r"- `([^`]+)` stays plain\s*$", line)
         if head:
             row = {"key": head.group(1), "stem": stem_of(head.group(1), head.group(2)), "evidence": []}
+            out.append(row)
+        elif kept:
+            row = {"key": kept.group(1), "plain": True, "evidence": []}
             out.append(row)
         elif row and line.startswith("  - "):
             row["evidence"].append(line[4:])
@@ -110,7 +137,7 @@ def evidence_rows(text):
 def read_rows(path):
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
-    if re.search(r"(?m)^- `[^`]+` -> `", text):
+    if re.search(r"(?m)^- `[^`]+` (?:-> `|stays plain)", text):
         return evidence_rows(text)
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
@@ -222,6 +249,29 @@ def problems(tree, ledger, todo, upstream=None):
             fn = r["key"].partition("::")[0]
             if namerules.DEFAULT.fullmatch(fn) and fn not in named_now and fn not in moved:
                 out.append(f"UNNAMED FUNCTION {r['key']}: name {fn} in the same batch")
+    return out
+
+
+def undecided(tree, ledger, todo, census=None):
+    import fields
+    census = fields.census(tree) if census is None else census
+    moved = landed_globals(ledger)
+    decided = {current(k, moved) for k, r in ledger.items() if "::" in k and (
+        r["status"] == "accepted" or r["status"] == "landed" and r.get("kind") == "plain")}
+    out = []
+    for r in todo:
+        if r["kind"] == "func":
+            info = census.function(tree_key(r, moved))
+            need = [current(f"{r['key']}::{s}", moved) for s in info["slots"]]
+            need += [f"{t}::{f}" for t, f in info["fields"] if fields.PLAIN.fullmatch(f)]
+        elif r["kind"] == "type" and tree_key(r, moved) in census:
+            t = census[tree_key(r, moved)]
+            need = [f"{t.name}::{f}" for f in t.plain() if t.field_users.get(f)]
+        else:
+            continue
+        missing = sorted(set(need) - decided)
+        if missing:
+            out.append(f"UNDECIDED {r['key']}: {' '.join(missing)} (name each, or names.py plain KEY WHY)")
     return out
 
 
@@ -465,6 +515,7 @@ def alias_plan(tree, mapping):
 
 def apply(tree, ledger, todo):
     import plainnames
+    todo = [r for r in todo if r["kind"] != "plain"]
     moved = landed_globals(ledger)
     scoped = {tree_key(r, moved): r["final"] for r in todo if "::" in r["key"]}
     mapping = {current(r["key"], moved): r["final"] for r in todo if "::" not in r["key"]}
@@ -501,7 +552,7 @@ def land(dry=False):
     landpr.git(tree, "checkout", "-q", "-f", "--detach", tip)
     landpr.UNDO.append((tree, tip))
     todo = localized(tree, todo)
-    found = problems(tree, ledger, todo)
+    found = problems(tree, ledger, todo) + undecided(tree, ledger, todo)
     try:
         held = held_by_others(todo)
     except (RuntimeError, OSError) as e:
@@ -513,7 +564,7 @@ def land(dry=False):
     if misses:
         landpr.refuse("\n".join(f"UNRESOLVED {m}" for m in misses))
     landpr.git(tree, "add", "--", "src", "include", "config")
-    landpr.git(tree, "commit", "-q", "-m", f"Name {len(todo)} symbols")
+    landpr.git(tree, "commit", "-q", "-m", f"Name {sum(r['kind'] != 'plain' for r in todo)} symbols")
     moved = landed_globals(ledger)
     renames = os.path.join(os.path.dirname(LEDGER), "renames.json")
     with open(renames, "w", encoding="utf-8", newline="\n") as fh:
@@ -549,11 +600,13 @@ def main():
     cmd, args = args[0], args[1:]
     if cmd == "add" and len(args) >= 3:
         write([revision(proposal(args[0], args[1], args[2:], by), rows())])
+    elif cmd == "plain" and len(args) >= 2:
+        write([plain_row(args[0], args[1:], by)])
     elif cmd == "import" and len(args) == 1:
         new, bad, ledger = [], [], rows()
         for r in read_rows(args[0]):
             try:
-                new.append(revision(proposal(r["key"], r["stem"], r.get("evidence", []), r.get("by", by)), ledger))
+                new.append(revision(row_of(r, by), ledger))
             except (ValueError, KeyError) as e:
                 bad.append(f"BAD {e}")
         try:
@@ -591,6 +644,7 @@ def main():
         if cmd == "check":
             moved = landed_globals(ledger)
             found += alias_plan(tree, {current(r["key"], moved): r["final"] for r in todo if "::" not in r["key"]})[1]
+            found += undecided(tree, ledger, todo)
         if cmd == "apply" and not found:
             changed, misses = apply(tree, ledger, todo)
             found = [f"UNRESOLVED {m}" for m in misses]
@@ -610,7 +664,7 @@ def main():
         if not landed:
             sys.exit(f"no row landed at {args[0]}")
         for r in landed:
-            print(f"- `{r['key']}` -> `{r['final']}`")
+            print(f"- `{r['key']}` stays plain" if r.get("kind") == "plain" else f"- `{r['key']}` -> `{r['final']}`")
             print("\n".join(f"  - {item}" for item in r["evidence"]))
     else:
         sys.exit(__doc__)
