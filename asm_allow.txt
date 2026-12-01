@@ -197,3 +197,5 @@
 020c82f0  _Z25CleanInvalidateCacheRangePKvj  mcr p15 has no C form: data cache range clean+invalidate, upstream's src/NitroSDK/Cache.cpp
 020c832c  _Z31InvalidateInstructionCacheRangePKvj  mcr p15 has no C form: instruction cache range invalidate, upstream's src/NitroSDK/Cache.cpp
 020a57e4  _ZN23DetailedTreasureMapData19LoadLegacyBossStatsEbPKh  upstream's own source (asmhacks register pins), merged as upstream wrote it
+021909cc  func_ov016_021909cc                ov016 codec module kept as .rodata data (entry branch, private routines, tables); mwasmarm takes no instructions outside a code section, so it is .word
+0219c514  func_ov016_0219c514                ov016 codec module in the same .rodata unit as 021909cc, called in place by func_ov016_0218f16c

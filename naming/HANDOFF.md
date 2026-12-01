@@ -139,8 +139,8 @@ whose probe does not reproduce or whose evidence does not hold is not landed. Wh
 
 ## Known traps
 
-- `ov016` executes code at `0x021909cc`-`0x0219cfa4`, which its `delinks.txt` links as `.rodata`; those
-  calls show as `unmapped` in a scenario file.
+- `ov016`'s codec modules at `0x021909cc`-`0x0219cee0` are `.rodata` data that runs in place or from a
+  heap copy; calls to their internal routines (`0x02196004`-`0x0219b520` in `boot`) show as `unmapped`.
 - Some structs view an object from an inner base and keep the full object's offsets in member names
   (`Struct_0206a3c0`); a key keeps whatever offset its plain name has.
 - A global is often declared with a different type in every unit (`data_02108760`: `char[]`, `int`,
