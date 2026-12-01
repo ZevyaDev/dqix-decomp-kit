@@ -343,6 +343,32 @@ def _plainnames_renames_everything_invented():
     return None
 
 
+@check("plainnames keeps a function the tree's tools/dead_functions.txt strips",
+       "landing decomp #371-#394 renamed func_02020c18.cpp's force_data_into_file_section to "
+       "inline_020146fc; mwcc.py no longer stripped it and every USA overlay moved 0x20")
+def _plainnames_keeps_dead_functions():
+    P = load("plainnames")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = d.replace("\\", "/")
+        for sub in ("src", "include", "upstream/src", "config/usa/arm9", "tools"):
+            os.makedirs(f"{root}/{sub}")
+        with open(f"{root}/config/usa/arm9/symbols.txt", "w") as fh:
+            fh.write("func_02001000"
+                     " kind:function(arm,size=0x20) addr:0x02001000\n")
+        with open(f"{root}/tools/dead_functions.txt", "w") as fh:
+            fh.write("usa _Z28force_data_into_file_sectionv\n")
+        rel = "src/func_02001000.cpp"
+        src = ("extern int data_02001100;\n"
+               "extern \"C\" int func_02001000(void) { return data_02001100; }\n"
+               "void force_data_into_file_section(void) { data_02001100 = 0; }\n")
+        with open(f"{root}/{rel}", "w", newline="\n") as fh:
+            fh.write(src)
+        model = P.scan_tree(root, [rel], ("usa",))
+        results, misses = P.apply_plan(root, P.Planner(root, model, P.Upstream(f"{root}/upstream")).run())
+        got = results.get(rel, src.encode()).decode()
+    return None if "void force_data_into_file_section(void)" in got else "got %r" % got
+
+
 @check("plainnames keeps a type already named Struct_<addr> at its definition and its uses",
        "include/World/ZoneWarpScript.h's struct Struct_020fdc20 became Struct_020fdc20_2 while "
        "`extern Struct_020fdc20 data_020fdc20` kept the old name; 55 objects failed to compile")

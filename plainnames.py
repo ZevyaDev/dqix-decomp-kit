@@ -79,6 +79,24 @@ def kept(name):
     return bool(PLAIN.fullmatch(name) or NAMED.fullmatch(name))
 
 
+def stripped_functions(tree):
+    names = set()
+    path = os.path.join(tree, "tools", "dead_functions.txt")
+    if not os.path.isfile(path):
+        return names
+    for line in open(path, encoding="utf-8"):
+        parts = line.split()
+        if not parts or not parts[-1].startswith("_Z"):
+            continue
+        rest, last = parts[-1][2:].lstrip("N").lstrip("KVr"), None
+        while (m := re.match(r"\d+", rest)):
+            size = int(m.group(0))
+            last, rest = rest[m.end():m.end() + size], rest[m.end() + size:]
+        if last:
+            names.add(last)
+    return names
+
+
 def named_function(name):
     return bool(NAMED.fullmatch(name)) and not PLAIN.fullmatch(name)
 
@@ -547,6 +565,7 @@ class Planner:
         self.decl_regions = model.regions
         self.syms, self.symnames = symbol_tables(tree)
         self.symnames |= up.symbols
+        self.stripped = stripped_functions(tree)
         self.find = self.uf.find
         self.file_cache = {}
         self.asm_cache = {}
@@ -768,7 +787,8 @@ class Planner:
         for root, items in self.funcs.items():
             d = items[0][1]
             n = d["n"]
-            if root in self.fn_upstream or n.startswith(SPECIAL) or n.startswith("__") or kept(n):
+            if (root in self.fn_upstream or n.startswith(SPECIAL) or n.startswith("__") or kept(n)
+                    or n in self.stripped):
                 continue
             cls = self.find(d["cls"]) if d["cls"] else None
             if cls and n == next((x["n"] for _, x in recs.get(cls, []) if x["n"]), None):
