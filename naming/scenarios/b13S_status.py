@@ -29,11 +29,13 @@ DISRUPTIVE_WAVE = 0xBD
 MIST_ME = 0xC8
 DISPEL = [0x99, 0x9D, 0xBC, 0x98, 0x68, DISRUPTIVE_WAVE, MIST_ME, DISRUPTIVE_WAVE]
 SKILLS = [0x110, 0x24, 0x33, 0x194, 0x186, 0x187, 0x231, 0x1DC, 0x1FB, 0x1FE, 0x201, 0x9A, 0xA6, 0xF3, 0xC2, 0xC6, 0xC0, 0x9E]
-DONORS = {"1": ORDER, "3": DISPEL, "5": SKILLS, "6": [0xC0, 0x9E], "7": [0x212]}
+DONORS = {"1": ORDER, "3": DISPEL, "5": SKILLS, "6": [0xC0, 0x9E], "7": [0x212], "8": [0x24, 0x194, 0x9A, 0xA6]}
 COPIED = (0x00, 0x18, 0x20, 0x24)
 AMOUNT = 0x30
 WITH_AMOUNT = ("6",)
-REST = {"1": 8, "3": 2, "5": 8, "6": 2, "7": 1}
+REST = {"1": 8, "3": 2, "5": 8, "6": 2, "7": 1, "8": 2}
+PARALYSED, CONFUSED = (0x8, 0x5C), (0x20, 0x5E)
+AILMENT = {"8": {0x24: PARALYSED, 0x194: CONFUSED}}
 
 
 def lend(F, donor):
@@ -110,6 +112,11 @@ def play(F):
         B.choose(F)
         if turn < len(donors):
             lend(F, donors[turn])
+            ailment = AILMENT.get(SET, {}).get(donors[turn])
+            if ailment:
+                bit, timer = ailment
+                F1.put(F, slime + 0x14, "<I", F1.u32(F, slime + 0x14) | bit)
+                F1.put(F, slime + timer, "<B", 3)
             log(F, f"round {turn} lends {donors[turn]:#x}")
         orders = [D, D, ATTACK, D] if turn < len(donors) else [D] * 4
         for member, plan in enumerate(orders):
