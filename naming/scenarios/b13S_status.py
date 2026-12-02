@@ -29,11 +29,13 @@ DISRUPTIVE_WAVE = 0xBD
 MIST_ME = 0xC8
 DISPEL = [0x99, 0x9D, 0xBC, 0x98, 0x68, DISRUPTIVE_WAVE, MIST_ME, DISRUPTIVE_WAVE]
 SKILLS = [0x110, 0x24, 0x33, 0x194, 0x186, 0x187, 0x231, 0x1DC, 0x1FB, 0x1FE, 0x201, 0x9A, 0xA6, 0xF3, 0xC2, 0xC6, 0xC0, 0x9E]
-DONORS = {"1": ORDER, "3": DISPEL, "5": SKILLS, "6": [0xC0, 0x9E], "7": [0x212], "8": [0x24, 0x194, 0x9A, 0xA6]}
+DONORS = {"1": ORDER, "3": DISPEL, "5": SKILLS, "6": [0xC0, 0x9E], "7": [0x212], "8": [0x24, 0x194, 0x9A, 0xA6], "10": [0xBD, 0x9A]}
 COPIED = (0x00, 0x18, 0x20, 0x24)
 AMOUNT = 0x30
 WITH_AMOUNT = ("6",)
-REST = {"1": 8, "3": 2, "5": 8, "6": 2, "7": 1, "8": 2}
+KABUFF = 0x2A
+AIM = {"10": (KABUFF, (0x08, 0x10, 0x14))}
+REST = {"1": 8, "3": 2, "5": 8, "6": 2, "7": 1, "8": 2, "10": 2}
 PARALYSED, CONFUSED = (0x8, 0x5C), (0x20, 0x5E)
 AILMENT = {"8": {0x24: PARALYSED, 0x194: CONFUSED}}
 
@@ -45,6 +47,10 @@ def lend(F, donor):
         target = F1.find_action(F, attack)
         for off in COPIED + ((AMOUNT,) if SET in WITH_AMOUNT else ()):
             F1.put(F, target + off, "<I", F1.u32(F, source + off))
+        if SET in AIM:
+            aim, words = AIM[SET]
+            for off in words:
+                F1.put(F, target + off, "<I", F1.u32(F, F1.find_action(F, aim) + off))
 
 
 def log(F, tag):
