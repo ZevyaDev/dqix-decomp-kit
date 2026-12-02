@@ -28,17 +28,20 @@ ORDER = [0x37, 0x89, 0x68, 0xC7, 0xB0, 0x99, 0x6A, 0xC8, 0x98, 0x9D, 0xBC, 0x215
 DISRUPTIVE_WAVE = 0xBD
 MIST_ME = 0xC8
 DISPEL = [0x99, 0x9D, 0xBC, 0x98, 0x68, DISRUPTIVE_WAVE, MIST_ME, DISRUPTIVE_WAVE]
-DONORS = {"1": ORDER, "3": DISPEL}
+SKILLS = [0x110, 0x24, 0x33, 0x194, 0x186, 0x187, 0x231, 0x1DC, 0x1FB, 0x1FE, 0x201, 0x9A, 0xA6, 0xF3, 0xC2, 0xC6, 0xC0, 0x9E]
+DONORS = {"1": ORDER, "3": DISPEL, "5": SKILLS, "6": [0xC0, 0x9E]}
 COPIED = (0x00, 0x18, 0x20, 0x24)
-REST = {"1": 8, "3": 2}
+AMOUNT = 0x30
+WITH_AMOUNT = ("6",)
+REST = {"1": 8, "3": 2, "5": 8, "6": 2}
 
 
 def lend(F, donor):
-    """Give the Attack records the donor's name, effect word and messages, keeping their ids and targeting."""
+    """Give the Attack records the donor's name, effect word and messages (SET 6 also its +0x30 amount), keeping their ids and targeting."""
     source = F1.find_action(F, donor)
     for attack in ATTACKS:
         target = F1.find_action(F, attack)
-        for off in COPIED:
+        for off in COPIED + ((AMOUNT,) if SET in WITH_AMOUNT else ()):
             F1.put(F, target + off, "<I", F1.u32(F, source + off))
 
 
