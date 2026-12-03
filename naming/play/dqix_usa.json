@@ -183,6 +183,7 @@
   "Benediction",
   "Nothing"
  ],
+ "church_object": "Talking to the Stornway church priest (dq9ds_kheg_aug30.sav, boot_all then A) runs the church task func_ov017_021ba998, which allocates a 0x5c0-byte church object at 0x02388B9C (also for the welcome-back greeting the save load shows). Bytes: +0x580 step, +0x581 menu step, +0x582 cursor change, +0x583 gold window refresh, +0x584 service cursor, +0x585 member cursor (-1 none), +0x587 visit type (1 for the save-load welcome back, 0 talking to the priest), +0x588 state (0 load, 1 greeting, 2 service menu, 5/6/7 Resurrection/Purification/Benediction, 8 goodbye, 10 welcome back, 11 done), +0x589 option count, +0x58A options, +0x590 member count, +0x591 party order, +0x59F flags (0x1 menu cursor, 0x4 member list, 0x10 paid service running), +0x5A0 church string file (str_ch0 here). Party gold is the u32 at 0x020F6D48; poking it below a price makes the priest refuse ('I'm afraid I seem to have asked for more than you can part with'). Strings: data/scenario/str_ch0.gp2. kit naming/scenarios/b445_church.py logs +0x570..+0x5C0 every frame.",
  "saves": {
   "dir": "saves/ in the play data (kitpaths.PLAY; pristine copies: always run on a copy, the game writes to the .sav)",
   "source": "https://www.woodus.com/den/gallery/graphics/dq9ds/savestate/<name>.sav (list: https://www.woodus.com/den/games/dq9ds/savefiles.php; WebFetch gets 403, curl with a browser User-Agent works)",
