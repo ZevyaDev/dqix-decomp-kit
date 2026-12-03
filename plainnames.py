@@ -1151,6 +1151,7 @@ class Applier:
         self.wants = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(set)))
         self.conflicts = collections.defaultdict(set)
         self.defines = collections.defaultdict(list)
+        self.sites = collections.defaultdict(lambda: collections.defaultdict(set))
         self.live = {}
         self.misses = []
 
@@ -1175,6 +1176,32 @@ class Applier:
             return rel, name, self.effective(rel, here, off)
         headers = {s[0] for s in sites if s[0].startswith("include/")}
         return (headers.pop(), name, None) if len(headers) == 1 else None
+
+    def expansions(self, macro):
+        rel, name, at = macro
+        files = [rel]
+        if at is None and rel.startswith("include/"):
+            for top in ("include", "src"):
+                for root, _, names in os.walk(f"{self.tree}/{top}"):
+                    for fname in names:
+                        if fname.endswith((".h", ".hpp", ".c", ".cpp", ".inc")):
+                            path = norm(os.path.relpath(os.path.join(root, fname), self.tree))
+                            if name in self.read(path):
+                                files.append(path)
+        found = set()
+        word = re.compile(rb"(?<![A-Za-z_0-9])" + re.escape(name) + rb"(?![A-Za-z_0-9])")
+        for f in set(files):
+            data = self.read(f)
+            mask = code_mask(data)
+            starts = [s for g, s in self.defines[name] if g == f]
+            for m in word.finditer(data):
+                line = data.rfind(b"\n", 0, m.start()) + 1
+                if not mask[m.start()] or data[line:m.start()].lstrip().startswith(b"#"):
+                    continue
+                if at is not None and self.effective(f, starts, m.start()) != at:
+                    continue
+                found.add((f, m.start()))
+        return found
 
     def effective(self, rel, starts, off):
         if off is None:
@@ -1215,6 +1242,7 @@ class Applier:
                 macro = self.macro_for(rel, m.group(0), off) if m else None
                 if macro:
                     self.wants[macro][old_b][new_b].add(rel)
+                    self.sites[macro][old_b].add((rel, off))
                 else:
                     self.misses.append(f"{rel}:{off} {old} -> {new}")
         for (rel, name, at), wants in self.wants.items():
@@ -1222,6 +1250,13 @@ class Applier:
             bodies = [macro_body(data, start) for f, start in self.defines[name]
                       if f == rel and (at is None or start in at)]
             for old_b, news in wants.items():
+                if self.expansions((rel, name, at)) - self.sites[(rel, name, at)][old_b]:
+                    for new_b, sources in news.items():
+                        for src in sources:
+                            self.conflicts[src].add((old_b.decode(), new_b.decode()))
+                    self.misses.append(f"{rel} macro {name.decode()} uses {old_b.decode()} where another "
+                                       f"expansion keeps it")
+                    continue
                 if len(news) > 1:
                     for new_b, sources in news.items():
                         for src in sources:

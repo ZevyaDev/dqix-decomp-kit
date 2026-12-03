@@ -471,6 +471,25 @@ def _plainnames_keeps_naming_pass_names():
     return "renamed %r, misses %s" % (results, misses) if results or misses else None
 
 
+@check("plainnames leaves a macro body alone when another expansion of it keeps the old name",
+       "landing decomp #395-#441 renamed inline_0205faf4_7's parameter extra to arg0 through EW(o), and "
+       "rewrote the #define that IsConditionMet_0205faf4 also expands with its own kept extra: usa was red")
+def _plainnames_macro_shared_by_kept_name():
+    P = load("plainnames")
+    src = ("#define EW(o) (extra + (o))\n"
+           "static inline int inline_02001000_1(int extra) { return EW(1); }\n"
+           "extern \"C\" int Total_02001000(int extra) { return EW(0) + inline_02001000_1(extra); }\n")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "Total_02001000 kind:function(arm,size=0x20) addr:0x02001000\n",
+                            {"src/a.cpp": src})
+        model = P.scan_tree(root, ["src/a.cpp"], ("usa",))
+        results, misses = P.apply_plan(root, P.Planner(root, model, P.Upstream(f"{root}/upstream")).run())
+    got = results.get("src/a.cpp", src.encode()).decode()
+    if got != src:
+        return "got %r, misses %s" % (got, misses)
+    return None
+
+
 @check("plainnames.rename_scoped renames only the ledger's members, parameters and locals",
        "a whole-tree plain-name plan renames 1288 human names from unmerged upstream branches; the naming "
        "pass must touch nothing but its own keys")
