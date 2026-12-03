@@ -21,7 +21,9 @@ An address listed only in a CLOSED issue that has no pull request, and that is n
 Keep ONE open issue for everything you are actively working on, never one per function:
 
 1. Skip every reserved address, then open a single issue listing each address you are taking, one
-   per line (`main 0205faf4`, `ov017 021bb000-021bc000`).
+   per line (`main 0205faf4`, `ov017 021bb000-021bc000`). Take hubs first: a function with many
+   callers and callees unlocks the calls around it. `python claim.py <main|NNN> --hubs 30` lists the
+   free unmatched ones in the order claims serve them.
 2. Edit that issue as you add or drop addresses.
 3. The moment you open the pull request for those addresses, close the issue with a comment naming
    it (`PR: ZevyaDev/dqix-decomp#27`). Do not wait for the merge; the open pull request now holds

@@ -79,6 +79,9 @@ class Graph:
         self._files = None
         self._binaries = {}
 
+    def degree(self, key):
+        return len(self.callers[key]) + len(self.callees[key])
+
     @staticmethod
     def target_module(field, src_module):
         m = OVERLAY.fullmatch(field)

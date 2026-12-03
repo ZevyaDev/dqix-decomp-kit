@@ -20,7 +20,8 @@ A key is the plain name in the tree (namerules.py): `func_ov012_021e4bc8`, `data
 the key's address or member offset. Parameter and local names need their function named in the same
 batch or before. `check` and `land` refuse a batch (UNDECIDED) while a function in it has a plain
 parameter, local or used field (`fields.py`), or a type in it a plain field some function uses, that no
-row of the batch names or keeps plain. The ledger is $SP/names/ledger.jsonl; the last row for a key wins.
+row of the batch names or keeps plain. add, plain and import refuse a row naming/lint.py flags (LINT); check
+and land flag the batch's. The ledger is $SP/names/ledger.jsonl; the last row for a key wins.
 """
 import glob
 import json
@@ -531,6 +532,16 @@ def apply(tree, ledger, todo):
     return sorted(changed), misses
 
 
+def linter(tree, ledger):
+    import lint
+    return lint.Linter(tree, moved=landed_globals(ledger))
+
+
+def lint_rows(new, tree, ledger):
+    check = linter(tree, ledger)
+    return [f"LINT {problem}" for r in new for problem in check.row(r)]
+
+
 def held_by_others(todo):
     by = {r["key"]: r.get("by") for r in todo}
     return {key: owner for key, owner in reservations.taken_by_others(list(by)).items() if owner[1] != by[key]}
@@ -553,7 +564,7 @@ def land(dry=False):
     landpr.git(tree, "checkout", "-q", "-f", "--detach", tip)
     landpr.UNDO.append((tree, tip))
     todo = localized(tree, todo)
-    found = problems(tree, ledger, todo) + undecided(tree, ledger, todo)
+    found = problems(tree, ledger, todo) + undecided(tree, ledger, todo) + lint_rows(todo, tree, ledger)
     try:
         held = held_by_others(todo)
     except (RuntimeError, OSError) as e:
@@ -566,12 +577,13 @@ def land(dry=False):
         landpr.refuse("\n".join(f"UNRESOLVED {m}" for m in misses))
     landpr.git(tree, "add", "--", "src", "include", "config")
     landpr.git(tree, "commit", "-q", "-m", f"Name {sum(r['kind'] != 'plain' for r in todo)} symbols")
+    landpr.plain_names(tree, tip)
     moved = landed_globals(ledger)
     renames = os.path.join(os.path.dirname(LEDGER), "renames.json")
     with open(renames, "w", encoding="utf-8", newline="\n") as fh:
         json.dump({current(r["key"], moved): r["final"] for r in todo if "::" not in r["key"]}, fh)
     code, out = landpr.run(kit, sys.executable, f"{kit}/prready.py", "decomp",
-                           env=dict(os.environ, DQIX_REPO=tree, PRREADY_RENAMES=renames))
+                           env=dict(os.environ, DQIX_REPO=tree, PRREADY_RENAMES=renames, PRREADY_SKIP_BUILD="1"))
     if code:
         landpr.refuse(f"prready.py decomp:\n{out.strip()}")
     landpr.build_every_region(tree)
@@ -599,10 +611,14 @@ def main():
     if not args:
         sys.exit(__doc__)
     cmd, args = args[0], args[1:]
-    if cmd == "add" and len(args) >= 3:
-        write([revision(proposal(args[0], args[1], args[2:], by), rows())])
-    elif cmd == "plain" and len(args) >= 2:
-        write([plain_row(args[0], args[1:], by)])
+    if cmd in ("add", "plain") and len(args) >= (3 if cmd == "add" else 2):
+        ledger = rows()
+        row = revision(proposal(args[0], args[1], args[2:], by), ledger) if cmd == "add" else \
+            plain_row(args[0], args[1:], by)
+        bad = lint_rows([row], kitpaths.REPO, ledger)
+        if bad:
+            sys.exit("\n".join(bad))
+        write([row])
     elif cmd == "import" and len(args) == 1:
         new, bad, ledger = [], [], rows()
         for r in read_rows(args[0]):
@@ -610,6 +626,10 @@ def main():
                 new.append(revision(row_of(r, by), ledger))
             except (ValueError, KeyError) as e:
                 bad.append(f"BAD {e}")
+        check = linter(kitpaths.REPO, ledger)
+        flagged = {r["key"]: check.row(r) for r in new}
+        bad += [f"LINT {problem}" for key in flagged for problem in flagged[key]]
+        new = [r for r in new if not flagged[r["key"]]]
         try:
             held = reservations.taken_by_others([r["key"] for r in new], by)
         except (RuntimeError, OSError) as e:
@@ -646,6 +666,7 @@ def main():
             moved = landed_globals(ledger)
             found += alias_plan(tree, {current(r["key"], moved): r["final"] for r in todo if "::" not in r["key"]})[1]
             found += undecided(tree, ledger, todo)
+            found += lint_rows(todo, tree, ledger)
         if cmd == "apply" and not found:
             changed, misses = apply(tree, ledger, todo)
             found = [f"UNRESOLVED {m}" for m in misses]

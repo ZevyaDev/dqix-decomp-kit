@@ -3,7 +3,8 @@
     bash landpr.sh [--fixes DIR] <number>...
 
 --fixes DIR overlays DIR's files (repo-relative paths, e.g. our cleaned versions of a pull request's flagged
-sources) on the merged tree and commits them as `Clean #N` before prready.py runs. DIR/DROP lists repo paths
+sources) on the merged tree and commits them as `Clean #N` before prready.py runs, appending each file's
+added and deleted line counts to $SP/wlog/landpr_clean.tsv. DIR/DROP lists repo paths
 still implausible: each is removed with its delinks blocks (`Hold ... from #N`) and waits for cleanwork.
 A DROP path the pull request itself deleted is a reviewed deletion and lands.
 A merge conflict in a file DIR replaces is resolved to DIR's version. A changed path outside
@@ -21,17 +22,20 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import gitread
 import kitpaths
 import plainnames
 
 sys.path.insert(0, f"{kitpaths.KIT}/pad")
-from decomment import comments, strip
+from decomment import added, comments, strip
 import regionsync
 
 KIT, URL, BRANCH = kitpaths.KIT, kitpaths.DECOMP_URL, kitpaths.DECOMP_BRANCH
 REGIONS = ("usa", "jpn", "eur")
+STRIPPED = (".c", ".cpp", ".s", ".h", ".hpp", ".inc")
+CLEAN_LOG = os.path.join(kitpaths.SP, "wlog", "landpr_clean.tsv")
 UNDO = []
 
 
@@ -98,19 +102,20 @@ def symlinks(tree, tip, head):
 
 
 def strip_comments(tree, tip):
-    changed = git(tree, "diff", "--name-only", tip, "HEAD", "--", "src")[1].split()
+    changed = git(tree, "diff", "--name-only", tip, "HEAD", "--", "src", "include")[1].split()
     for path in changed:
         full = f"{tree}/{path}"
-        if path.endswith((".c", ".cpp", ".s")) and os.path.isfile(full):
+        if path.endswith(STRIPPED) and os.path.isfile(full):
             with open(full, encoding="utf-8") as fh:
                 text = fh.read()
             code, old = git(tree, "show", f"{tip}:{path}")
-            keep = comments(old) if code == 0 else set()
-            if comments(text) - keep and strip(text, keep) != text:
+            old = old if code == 0 else ""
+            keep = comments(old) if old else set()
+            if added(old, text) and strip(text, keep) != text:
                 with open(full, "w", encoding="utf-8", newline="\n") as fh:
                     fh.write(strip(text, keep))
-    if git(tree, "status", "--porcelain", "--", "src")[1].strip():
-        git(tree, "add", "--", "src")
+    if git(tree, "status", "--porcelain", "--", "src", "include")[1].strip():
+        git(tree, "add", "--", "src", "include")
         git(tree, "commit", "-q", "-m", "Strip contribution comments")
 
 
@@ -179,7 +184,18 @@ def apply_fixes(tree, fixes, numbers, tip):
     if written and git(tree, "status", "--porcelain", "--", *written)[1].strip():
         git(tree, "add", "--", *written)
         git(tree, "commit", "-q", "-m", "Clean " + " ".join("#" + n for n in numbers))
+        log_clean(tree, numbers)
     return written + deleted
+
+
+def log_clean(tree, numbers):
+    rows = [line.split("\t") for line in git(tree, "show", "--numstat", "--format=", "HEAD")[1].splitlines()]
+    rows = [(int(a), int(d), path) for a, d, path in (r for r in rows if len(r) == 3) if a.isdigit() and d.isdigit()]
+    os.makedirs(os.path.dirname(CLEAN_LOG), exist_ok=True)
+    with open(CLEAN_LOG, "a", encoding="utf-8", newline="\n") as fh:
+        head = git(tree, "rev-parse", "--short", "HEAD")[1].strip()
+        for a, d, path in rows:
+            fh.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{' '.join('#' + n for n in numbers)}\t{head}\t{a}\t{d}\t{path}\n")
 
 
 def main():
@@ -216,7 +232,8 @@ def main():
     strip_comments(tree, tip)
     plain_names(tree, tip)
     code, out = run(KIT, sys.executable, f"{KIT}/prready.py", "decomp",
-                    env=dict(os.environ, DQIX_REPO=tree, PRREADY_REVIEWED=os.pathsep.join(reviewed)))
+                    env=dict(os.environ, DQIX_REPO=tree, PRREADY_REVIEWED=os.pathsep.join(reviewed),
+                             PRREADY_SKIP_BUILD="1"))
     if code:
         refuse(f"prready.py decomp on the merged tree:\n{out.strip()}")
     print(run(tree, sys.executable, f"{KIT}/regionsync.py", tree)[1].strip())

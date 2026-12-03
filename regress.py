@@ -131,6 +131,24 @@ def _decomment_keeps_markers():
     return None
 
 
+@check("decomment finds the comments and docstrings a change adds to Python, shell and C sources",
+       "#712 and #717 added scenario docstrings and the landing stripped them by hand (48ed2e4, 5b19ee4)")
+def _decomment_added():
+    D = load("pad/decomment")
+    old_py = "import os\n# kept\n"
+    new_py = ("#!/usr/bin/env python\n\"\"\"Logs the slime.\"\"\"\nimport os\n# kept\nX = '#1'  # why\n\n\n"
+              "def f():\n    '''Return one.'''\n    return 1\n")
+    usage = "\"\"\"python t.py\"\"\"\nimport sys\nsys.exit(__doc__)\n"
+    sh = "#!/bin/bash\necho \"#1\" '#2' ${#x} # say\n# note\nx=a#b\n"
+    c = "// USA: func_02000000\n// why\nint f(); /* mode */\n"
+    reworded = new_py.replace("Return one.", "Return 1.").replace("Logs the slime.", "Logs a slime.")
+    got = (D.added(old_py, new_py, "a.py"), D.added("", usage, "t.py"), D.added("", sh, "t.sh"),
+           D.added("int f();\n", c, "a.cpp"), D.added(new_py, reworded, "a.py"))
+    want = (["\"\"\"Logs the slime.\"\"\"", "# why", "'''Return one.'''"], [], ["# note", "# say"],
+            ["/* mode */", "// why"], [])
+    return None if got == want else "added %r" % (got,)
+
+
 @check("decomment strips a prose comment that starts with a region name",
        "#307's `// JPN: no label kind; the name line gets a \"%s　さん\" suffix ...` passed as a JPN tag, landed, "
        "and its UTF-8 broke m2ctx for func_ov003_021737e4")
@@ -181,7 +199,42 @@ def _delinked_reads_init():
     return None
 
 
-@check("landpr strips contribution comments from assembly sources too",
+@check("landpr logs each file a Clean commit changes, with its pull requests and line counts",
+       "the lines changed by hand at landing were counted by reading git log, so no check knew which "
+       "classes of fix kept recurring")
+def _landpr_logs_clean():
+    import subprocess
+    L = load("landpr")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        tree, fixes = os.path.join(d, "t"), os.path.join(d, "fix")
+        for folder in (os.path.join(tree, "src"), os.path.join(fixes, "src")):
+            os.makedirs(folder)
+
+        def git(*args):
+            return subprocess.run(["git", "-C", tree, "-c", "user.name=t", "-c", "user.email=t@t",
+                                   "-c", "core.autocrlf=false", *args], capture_output=True, text=True,
+                                  check=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        git("config", "user.name", "t")
+        git("config", "user.email", "t@t")
+        with open(os.path.join(tree, "src", "a.cpp"), "w", newline="\n") as fh:
+            fh.write("int a;\nint b;\n")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        tip = git("rev-parse", "HEAD")
+        with open(os.path.join(fixes, "src", "a.cpp"), "w", newline="\n") as fh:
+            fh.write("int a;\nint c;\nint d;\n")
+        L.CLEAN_LOG = os.path.join(d, "clean.tsv")
+        L.apply_fixes(tree, fixes, ["5", "6"], tip)
+        head = git("rev-parse", "--short", "HEAD")
+        with open(L.CLEAN_LOG, encoding="utf-8") as fh:
+            rows = [line.rstrip("\n").split("\t")[1:] for line in fh]
+    if rows != [["#5 #6", head, "2", "1", "src/a.cpp"]]:
+        return "logged %r" % rows
+    return None
+
+
+@check("landpr strips contribution comments from assembly sources and headers too",
        "#259 and #265 carried 146 comment lines in .s files that landpr's .c/.cpp-only strip let through")
 def _landpr_strips_asm():
     import subprocess
@@ -194,20 +247,27 @@ def _landpr_strips_asm():
         git("config", "user.name", "t")
         git("config", "user.email", "t@t")
         os.makedirs(os.path.join(d, "src"))
-        path = os.path.join(d, "src", "a.s")
+        os.makedirs(os.path.join(d, "include"))
+        path, header = os.path.join(d, "src", "a.s"), os.path.join(d, "include", "a.h")
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\t.arm\n")
+        with open(header, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("int g();\n")
         git("add", "-A")
         git("commit", "-qm", "x")
         tip = subprocess.run(["git", "-C", d, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("// why this is asm\n\t.arm\n// USA: func_02000000\nf:\n\tbx lr\n")
+        with open(header, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("// what g returns\nint g();\n")
         git("commit", "-qam", "y")
         L.strip_comments(d, tip)
         with open(path, encoding="utf-8") as fh:
             out = fh.read()
-    if "why" in out or "// USA: func_02000000" not in out:
-        return "landpr left %r" % out
+        with open(header, encoding="utf-8") as fh:
+            h = fh.read()
+    if "why" in out or "// USA: func_02000000" not in out or h != "int g();\n":
+        return "landpr left %r and %r" % (out, h)
     return None
 
 
@@ -567,30 +627,13 @@ def _names_rename_globals():
     return None if delinks == "src/func_02001000.cpp:\n" else "delinks %r" % delinks
 
 
-@check("prready refuses plain-name problems only on lines the change adds, and an address-keeping rename",
-       "a naming batch touching 400 files was refused for 39 parameter names already in untouched lines "
-       "(`_fmul(float a, float b)`), and every naming-pass symbol read as NOT AN UPSTREAM NAME")
-def _prready_introduced_names():
+@check("prready maps renames onto the before text and passes an address-keeping rename",
+       "every naming-pass symbol read as NOT AN UPSTREAM NAME")
+def _prready_renamed_names():
     R = load("prready")
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        root = d.replace("\\", "/")
-        os.makedirs(f"{root}/src")
-        with open(f"{root}/src/a.cpp", "w", newline="\n") as fh:
-            fh.write("extern \"C\" float _fmul(float a, float b);\n"
-                     "extern \"C\" int Total_02001000(int count) { return count; }\n")
-        problems = ["NOT A PLAIN NAME src/a.cpp:1 a: write arg0", "NOT A PLAIN NAME src/a.cpp:2 count: write arg0"]
-        added = ["extern \"C\" int Total_02001000(int count) { return count; }"]
-        got = R.introduced(problems, lambda path: added if path == "src/a.cpp" else [], root)
-    if got != problems[1:]:
-        return "introduced %r" % got
     if R.with_renames("x((Struct_02001000*)p); Struct_02001000_2 y;", {"Struct_02001000": "Window_02001000"}) \
             != "x((Window_02001000*)p); Struct_02001000_2 y;":
         return "renamed() did not map the old type name onto the before text"
-    old = "    RenderConfig* instance = &data_0210a010;"
-    new = "    RenderConfig* instance = &gRenderConfig_0210a010;"
-    kept = R.unrenamed([new, "    int extra = 1;"], [old], {"data_0210a010": "gRenderConfig_0210a010"})
-    if kept != ["    int extra = 1;"]:
-        return "a line changed only by a rename counted as added: %r" % kept
     usa, jpn, ov2 = "config/usa/arm9/symbols.txt", "config/jpn/arm9/symbols.txt", \
         "config/usa/arm9/overlays/ov002/symbols.txt"
     tails = {"02001000", "02002000", "ov002_02150010"}
@@ -983,9 +1026,11 @@ def _naming_reservations_types():
     return None if got == sorted(keys[:5]) else "foreign: %s" % got
 
 
-@check("naming rank.py ranks a struct by the functions using its plain fields, and its dossier lists them",
+@check("naming rank.py ranks a struct by the functions using its plain fields, a function by its callers "
+       "and callees, and its dossier lists them",
        "rank.py ranked only functions and globals, so fields were named only when a function's batch touched "
-       "them: 3% of 62628 fields named against 22% of functions")
+       "them: 3% of 62628 fields named against 22% of functions; a hub calling many functions ranked by its "
+       "callers alone")
 def _naming_rank_types():
     F = load("naming/fields")
     src = ("struct Struct_02001000 { int unknown_0_; int count_4_; int unknown_8_; int unknown_c_; };\n"
@@ -1008,9 +1053,21 @@ def _naming_rank_types():
     G = load("naming/graph")
     g = object.__new__(G.Graph)
     g.by_key, g.callers, g.refs = {}, G.collections.defaultdict(set), G.collections.defaultdict(set)
-    rows = [(score, s.name, s.kind, s.size, c, mm) for score, s, c, mm, _ in load("naming/rank").rank(g, [t])]
+    rows = [(score, s.name, s.kind, s.size, c, mm) for score, s, c, mm, _, _ in load("naming/rank").rank(g, [t])]
     if rows != [(6, "Struct_02001000::*", "type", 3, 2, 2)]:
         return "rank rows %s" % rows
+    g.callees = G.collections.defaultdict(set)
+    for addr in (0x02003000, 0x02003100, 0x02003200, 0x02003300):
+        sym = G.Symbol(f"func_{addr:08x}", "func", "main", addr, 4)
+        g.by_key[sym.key] = sym
+    g.callers[("main", 0x02003000)] |= {("main", 0x02003200), ("main", 0x02003300)}
+    g.callers[("main", 0x02003100)].add(("main", 0x02003200))
+    g.callees[("main", 0x02003100)] |= {("main", 0x02003000), ("main", 0x02003200), ("main", 0x02003300)}
+    if g.degree(("main", 0x02003100)) != 4:
+        return "Graph.degree counts %d for one caller and three callees" % g.degree(("main", 0x02003100))
+    order = [(s.name, score, e) for score, s, c, mm, r, e in load("naming/rank").rank(g) if s.kind == "func"]
+    if order[:2] != [("func_02003100", 4, 3), ("func_02003000", 2, 0)]:
+        return "a function calling three others ranks below one with more callers: %s" % order
     D = load("naming/dossier")
     text = F.describe(t)
     if not D.TYPE_KEY.match("Struct_02001000") or "unknown_8_" not in text or "func_ov002_02200000 [ov002]" not in text:
@@ -1065,6 +1122,77 @@ def _names_undecided_gate():
     back = [N.row_of(r, "t") for r in N.evidence_rows(md)]
     if [(r["key"], r["kind"], r["evidence"]) for r in back] != [("Struct_02001000::unknown_0_", "plain", ["only summed"])]:
         return "evidence round trip: %s" % back
+    return None
+
+
+@check("naming lint refuses each row class a review corrected by hand, and passes the house forms",
+       "the #395-#441 review corrected 427 of 3408 contributor rows by hand: a false .nat key clause, naming-pass "
+       "names cited as upstream, house words (is/has, isHit, i, isSubScreen, characterBase, stringList), kept-plain "
+       "rows whose use names them, a state field with no run, forced states without the game's setter and text")
+def _naming_lint_classes():
+    import subprocess
+    Lint = load("naming/lint")
+    src = ("extern \"C\" void SetCursor_02004000(void* window, int cursorIndex);\n"
+           "extern \"C\" void func_02001000(void* arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6) {\n"
+           "    int var0;\n    int var1;\n    struct Struct_02002000* var2;\n    void* var3 = arg0;\n"
+           "    int var4 = 1;\n"
+           "    for (var0 = 0; var0 < 4; var0++) {\n        SetCursor_02004000(arg0, 0);\n    }\n"
+           "    var1 = 0;\n    if (arg1 > 2) var1 = 1;\n"
+           "    for (var2 = (struct Struct_02002000*)arg0; var2 != 0; var2 = 0) {\n    }\n"
+           "    ((StringList*)(var3))->GetString(arg2);\n"
+           "    *(short*)arg0 = (*(short*)arg0 & 0x43) | (arg4 << 0x2);\n"
+           "    SetCursor_02004000(arg0, (signed char)arg5);\n"
+           "    *(int*)arg0 = var4 + var1;\n}\n")
+    rows = {
+        "func_02001000": ("ApplyEffect", ["data: actmsg_en.nat (key = index + 1): 0x1e 'is paralysed'"], {"CLAUSE"}),
+        "func_02001000::arg1": ("target", ["upstream: landed SetTarget_02005000 names it target"], {"UPSTREAM"}),
+        "func_02001000::arg2": ("messageId", ["upstream: the landed member word"], {"UPSTREAM"}),
+        "func_02001000::arg3": ("count", ["src: x; DrawPanel_02005000 passes it, which upstream names count"],
+                                {"UPSTREAM"}),
+        "func_02001000::arg6": ("succeeded", ["src: the last argument func_ov024_021eb5d0 passes"], {"WORD"}),
+        "func_02001000::var0": ("slot", ["src: x"], {"WORD"}),
+        "func_02001000::var1": ("targetAlive", ["src: x"], {"WORD"}),
+        "func_02001000::var2": ("node", ["src: x"], set()),
+        "func_02001000::var3": ("strings", ["src: x"], {"WORD"}),
+        "func_02001000::var4": ("columnCount", ["src: x", "upstream: StringList::GetString reads it"], set()),
+        "func_02001000::arg4": (None, ["only shifted"], {"WORD"}),
+        "func_02001000::arg5": (None, ["only passed on"], {"ONE"}),
+        "Struct_02002000::unknown_0_": ("engine", ["src: x", "dyn: y"], {"WORD"}),
+        "Struct_02002000::unknown_4_": ("isOpen", ["src: set by the opener"], {"STATE"}),
+        "Struct_02002000::unknown_8_": ("changed", ["src: 0 or 1: set when the list moves", "dyn: y"], {"WORD"}),
+        "Struct_02002000::unknown_c_": ("isShown", ["src: x", "dyn: t_watch run shows both"], set()),
+        "func_02007000::arg3": ("tileBase", ["src: bits 2-5 of BG0CNT"], {"WORD"}),
+        "func_02006000": ("HasBuff", ["src: returns bit 0x2000", "dyn: t_poke: returns 1 after its POKES"],
+                          {"FORCED"}),
+        "func_02006100": ("HasShield", ["src: returns bit 0x4000; SetShield_02006200 sets it",
+                                        "dyn: t_poke: its POKES; f12.png reads 'A shield appears'"], set()),
+    }
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        symbols = ("func_02001000"
+                   " kind:function(arm,size=0x100) addr:0x02001000\n")
+        root = _naming_tree(d, symbols, {"src/a.cpp": src})
+        with open(f"{root}/config/usa/arm9/delinks.txt", "w", newline="\n") as fh:
+            fh.write("src/a.cpp:\n    .text start:0x02001000 end:0x02001100\n")
+        scen = os.path.join(d, "scenarios")
+        os.makedirs(scen)
+        for name, text in (("t_poke", "def play(F):\n    con.write(0x02000000, b'1')\n"),
+                           ("t_watch", "def play(F):\n    con.read(0x02000000, 4)\n")):
+            with open(os.path.join(scen, f"{name}.py"), "w", newline="\n") as fh:
+                fh.write(text)
+        linter = Lint.Linter(root, upstream={"StringList", "GetString"}, scenarios=scen)
+        got = {}
+        for key, (stem, evidence, _) in rows.items():
+            row = {"key": key, "evidence": evidence, **({"stem": stem} if stem else {"plain": True})}
+            got[key] = {p.split()[0] for p in linter.row(row)}
+        wrong = {k: (sorted(got[k]), sorted(want)) for k, (_, _, want) in rows.items() if got[k] != want}
+        if wrong:
+            return "flags (got, want): %s" % wrong
+        ledger = os.path.join(d, "ledger.jsonl")
+        r = subprocess.run([sys.executable, os.path.join(KIT, "naming", "names.py"), "add", "func_02001000",
+                            "ApplyEffect", "str: actmsg_en.nat (key = index + 1): 0x1e"], capture_output=True,
+                           text=True, env=dict(os.environ, DQIX_NAMES_LEDGER=ledger, DQIX_REPO=root))
+        if r.returncode == 0 or "LINT CLAUSE func_02001000" not in r.stdout + r.stderr or os.path.exists(ledger):
+            return "names.py add took a CLAUSE row: rc %s %s" % (r.returncode, (r.stdout + r.stderr)[-300:])
     return None
 
 
@@ -3184,6 +3312,60 @@ def _prready_region_only():
     return None
 
 
+@check("prready.py decomp ports to and builds every region, and refuses a missing ROM, an unported region "
+       "or a red one",
+       "371465fbc added the eur and jpn wiring and symbols #254-#267 left out, by hand at landing")
+def _prready_every_region():
+    import subprocess
+    import types
+    P = load("prready")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        def git(*args):
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false",
+                            *args], capture_output=True, text=True, check=True)
+
+        def put(path, text):
+            os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+            with open(os.path.join(d, path), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+
+        git("init", "-q", "-b", "main")
+        for r in ("usa", "eur", "jpn"):
+            put(f"config/{r}/delinks.txt", "src/A.cpp:\n")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        got = P.every_region(d)
+        if [p.split(":")[0] for p in got] != ["NOT BUILT usa", "NOT BUILT jpn", "NOT BUILT eur"]:
+            return "no extracted ROMs: %r" % got
+        for r in ("usa", "eur", "jpn"):
+            os.makedirs(os.path.join(d, "extract", r))
+        put("config/eur/delinks.txt", "src/A.cpp:\nsrc/B.cpp:\n")
+        if not P.every_region(d)[0].startswith("UNCOMMITTED config/eur/delinks.txt"):
+            return "built an uncommitted config: %r" % P.every_region(d)
+        git("checkout", "--", "config")
+        builds = []
+
+        def port(region, tool):
+            put(f"config/{region}/delinks.txt", "src/A.cpp:\nsrc/B.cpp:\n")
+            return None, ""
+
+        def green(regions, sha1=True):
+            builds.append((tuple(regions), sha1, os.path.isdir("extract")))
+            return {r: (r != "jpn", f"{r} log\nError: {r} undefined") for r in regions}
+
+        fake = types.SimpleNamespace(PORTS={"eur": "e", "jpn": "j"}, port=port, green=green)
+        got = P.every_region(d, fake)
+        with open(os.path.join(d, "config", "eur", "delinks.txt"), encoding="utf-8") as fh:
+            eur = fh.read()
+    if not any(p.startswith("NOT PORTED eur") for p in got) or any("NOT PORTED jpn" in p for p in got):
+        return "ports: %r" % got
+    if not any(p.startswith("RED jpn: jpn log | Error: jpn undefined") for p in got) or any("RED eur" in p for p in got):
+        return "red: %r" % got
+    if eur != "src/A.cpp:\n" or builds[0] != (("usa", "jpn", "eur"), False, True) or builds[1][0] != ("jpn",):
+        return "left eur %r, builds %r" % (eur, builds)
+    return None
+
+
 @check("prready.py decomp reads a pull request in a fixed number of git calls, not several per file",
        "one git show and two git diffs per changed file took prready.py decomp 17 minutes on a large pull request")
 def _prready_batched():
@@ -3269,13 +3451,14 @@ def _prready():
             "src/B.cpp": "void Baz() {}\n"})
         commit(pub_kit, {n: open(f"{KIT}/{n}", encoding="utf-8").read()
                          for n in ("prready.py", "delinked.py", "kitpaths.py", "pragmas.py", "plausible.py", "mangle.py",
-                                   "gitread.py", "plainnames.py", "namerules.py")}
+                                   "gitread.py", "plainnames.py", "namerules.py", "pad/decomment.py")}
                | {"worker_src/deadends.md": "# dead ends\n", "worker_src/core.md": "# core\n"})
         git(d, "clone", "-q", pub_decomp, decomp)
         git(d, "clone", "-q", pub_kit, kit)
         env = dict(os.environ, DQIX_KIT_URL=pub_kit, DQIX_KIT_BRANCH="main", DQIX_DECOMP_URL=pub_decomp,
                    DQIX_DECOMP_BRANCH="decomp-matching", DQIX_UPSTREAM_URL=pub_decomp,
-                   DQIX_UPSTREAM_BRANCH="decomp-matching", DQIX_REPO=decomp, DQIX_STATE=f"{d}/state")
+                   DQIX_UPSTREAM_BRANCH="decomp-matching", DQIX_REPO=decomp, DQIX_STATE=f"{d}/state",
+                   PRREADY_SKIP_BUILD="1")
 
         def prready(*args, stdin=None):
             r = subprocess.run([sys.executable, f"{kit}/prready.py", *args], env=env, input=stdin,
@@ -3302,7 +3485,8 @@ def _prready():
                         "src/Untagged.cpp": "void Untagged() {}\n",
                         "config/jpn/arm9/delinks.txt": "src/Untagged.cpp:\n    complete\n"
                                                        "    .text start:0x02000020 end:0x02000030\n",
-                        "src/A.cpp": "#pragma optimize_for_size off\nvoid Foo() {}\n#pragma optimize_for_size reset\n",
+                        "src/A.cpp": "#pragma optimize_for_size off\n// keeps Foo small\nvoid Foo() {}\n"
+                                     "#pragma optimize_for_size reset\n",
                         "src/B.cpp": "#pragma ipa file\nvoid Baz() {}\n",
                         "config/usa/arm9/symbols.txt": "Bar kind:function(arm,size=0x10) addr:0x02000010\n"
                                                        "data_02000030 kind:data(any) addr:0x02000030\n"
@@ -3313,15 +3497,24 @@ def _prready():
                             "_Z19Qux_ov002_02150010v kind:function(arm,size=0x10) addr:0x02150010\n"})
         commit(kit, {"pragma_allow.txt": "src/B.cpp  ipa  Eakeys  whole-TU data layout\n",
                      "worker_src/deadends.md": "# dead ends\n02000010\tstale\n02000040\topen\n",
-                     "worker_src/core.md": "# core\nrule (02000010)\nrule (02000400)\nrule (02150010)\n"})
+                     "worker_src/core.md": "# core\nrule (02000010)\nrule (02000400)\nrule (02150010)\n",
+                     "naming/scenarios/t_scene.py": "\"\"\"Logs the slime bytes every frame.\"\"\"\nimport os\n",
+                     "tool.sh": "#!/bin/bash\necho \"#1\" # say which\n",
+                     "usage.py": "\"\"\"python usage.py\"\"\"\nimport sys\n\n\ndef f():\n    return 1\n\n\n"
+                                 "sys.exit(__doc__)\n",
+                     "naming/play/dqix_usa.json": json.dumps({"addresses": {
+                         "alarms": {"note": "+8 frame count (one per frame), +0xc first alarm"},
+                         "clock": {"note": "+4 ticks (one per frame while the menu is open)"}}})})
         commit(pub_decomp, {"src/A.cpp": "void Foo() { }\n"})
         commit(pub_kit, {"README.md": "x\n"})
         want = {"decomp": ("KIT BEHIND", "DECOMP BEHIND", "OUTSIDE A MATCH .github/workflows/match.yml",
                            "DEAD FILE src/Dead.cpp", "HALF RENAME Foo", "CODEGEN PRAGMA src/A.cpp: adds 2",
                            "NO USA TAG src/Untagged.cpp", "NOT AN UPSTREAM NAME Bar",
                            "NOT AN UPSTREAM NAME _Z19Qux_ov002_02150010v", "REINTERPRET-CAST include/A.h",
-                           "NOT A PLAIN NAME include/A.h:1 p: write arg0"),
-                "kit": ("KIT BEHIND", "NO DEAD ENDS", "UNPROVEN CITATION 02000400", "UNPROVEN CITATION 02150010")}
+                           "NOT A PLAIN NAME include/A.h:1 p: write arg0", "COMMENT src/A.cpp"),
+                "kit": ("KIT BEHIND", "NO DEAD ENDS", "UNPROVEN CITATION 02000400", "UNPROVEN CITATION 02150010",
+                        "COMMENT naming/scenarios/t_scene.py", "COMMENT tool.sh: adds 1",
+                        "UNCONDITIONED RATE naming/play/dqix_usa.json: 'one per frame'")}
         for mode, needles in want.items():
             code, out = prready(mode)
             missing = [n for n in needles if n not in out]
@@ -3329,6 +3522,8 @@ def _prready():
                 return f"prready.py {mode}: exit {code}, missing {missing}: {out.strip()[-400:]}"
             if mode == "kit" and "CITATION 02000010" in out:
                 return f"prready.py kit flagged a landed citation: {out.strip()[-400:]}"
+            if mode == "kit" and ("COMMENT usage.py" in out or "while the menu" in out):
+                return f"prready.py kit flagged a usage docstring or a conditioned rate: {out.strip()[-400:]}"
             if mode == "decomp" and "HALF RENAME data_02000040" in out:
                 return f"prready.py decomp flagged a region port taking the USA name: {out.strip()[-400:]}"
             if mode == "decomp" and ("UPSTREAM NAME _Z3Bazv" in out or "UPSTREAM NAME data_" in out):
@@ -7108,6 +7303,32 @@ def _spans_match_linear():
         for x in range(-2, 100):
             if (x in s) != any(lo <= x < hi for lo, hi in ranges):
                 return "Spans(%r) says %d is %s" % (ranges, x, "inside" if x in s else "outside")
+    return None
+
+
+@check("claim.py serves the most connected function first within a size band, and --hubs lists them in "
+       "that order",
+       "claims ordered a band by size alone, so a hub that unlocks its callers and callees waited behind "
+       "larger leaves")
+def _claim_hubs_first():
+    C = load("claim")
+    rows = [(0, 100, "02100000"), (0, 120, "02100100"), (0, 200, "02100200"), (1, 150, "02100300")]
+    C._DEGREE["main"] = {"02100000": 0, "02100100": 9, "02100200": 2, "02100300": 50}
+    open_rows, C.open_rows = C.open_rows, lambda mod: list(rows)
+    with tempfile.TemporaryDirectory() as d:
+        sp, C.SP = C.SP, d
+        try:
+            with open(os.path.join(d, "PULL_BAND"), "w") as fh:
+                fh.write("med\n")
+            served = C.unmatched("main")
+            os.makedirs(os.path.join(d, "claims", "main", "02100100"))
+            listed = C.hubs("main")
+        finally:
+            C.SP, C.open_rows = sp, open_rows
+    if served != ["02100100", "02100200", "02100000", "02100300"]:
+        return "served %s; want the least tried first, then by callers + callees" % served
+    if listed != [(2, 200, "02100200"), (0, 100, "02100000"), (50, 150, "02100300")]:
+        return "hubs listed %s" % listed
     return None
 
 

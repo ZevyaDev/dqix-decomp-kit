@@ -5,6 +5,8 @@
                                           exit 3 = the kit is behind, run kit_update.py first)
     python claim.py <mod> --release <ad>  put one back (worker died without a verdict)
     python claim.py <mod> --status        how many are claimed right now
+    python claim.py <mod> --hubs [N]      the N free unmatched functions claims serve first, most
+                                          callers and callees first (default 30)
 
 WHY PULL INSTEAD OF PRE-PARTITION. genwave hands each worker a fixed batch of P addresses. The
 batches are never equally hard, so a worker that draws three easy functions finishes and idles while
@@ -261,6 +263,35 @@ def open_rows(mod):
     return _OPEN[mod]
 
 
+_DEGREE, _GRAPH = {}, []
+
+
+def graph_module(mod):
+    return mod if mod == "main" or mod in buildcfg.TCM_MODULES else f"ov{mod}"
+
+
+def degrees(mod):
+    if mod not in _DEGREE:
+        if not _GRAPH:
+            sys.path.insert(0, os.path.join(KIT, "naming"))
+            from graph import Graph
+            _GRAPH.append(Graph(buildcfg.REGION, REPO))
+        graph, module = _GRAPH[0], graph_module(mod)
+        _DEGREE[mod] = {f"{addr:08x}": graph.degree((m, addr)) for m, addr in graph.by_key if m == module}
+    return _DEGREE[mod]
+
+
+def hub_order(mod):
+    degree = degrees(mod)
+    return lambda r: (r[0], -degree.get(r[2], 0), -r[1])
+
+
+def hubs(mod):
+    degree = degrees(mod)
+    free = [r for r in open_rows(mod) if not os.path.isdir(os.path.join(claims_dir(mod), r[2]))]
+    return [(degree.get(a, 0), s, a) for n, s, a in sorted(free, key=hub_order(mod))]
+
+
 def unmatched(mod, cursor=None):
     """Addresses with no delink range yet, SIZE-STRATIFIED rather than smallest-first.
 
@@ -274,7 +305,8 @@ def unmatched(mod, cursor=None):
     Interleaving by size band samples the real distribution from the first hour: every band makes
     progress, the cost curve is visible immediately, and no single awkward class dominates a wave.
     """
-    rows = open_rows(mod)
+    hub = hub_order(mod)
+    rows = sorted(open_rows(mod), key=hub)
     bands = {"s": [], "m": [], "l": []}
     for n, size, addr in rows:
         bands["s" if size <= 64 else "m" if size <= 256 else "l"].append((n, size, addr))
@@ -295,7 +327,8 @@ def unmatched(mod, cursor=None):
     _cursor = band_cursor(mod) if cursor is None else cursor
 
     def stratify(items):
-        """Round-robin across fixed size bands, largest first within each band.
+        """Round-robin across fixed size bands; within each band least tried, then most callers and
+        callees, then largest.
 
         ANYTHING OUTSIDE SIZE_BOUNDS MUST STILL COME OUT. SIZE_BOUNDS used to start at 257, so when
         this was applied to the MEDIUM band (65-256) every item fell outside every bound, `subs`
@@ -309,12 +342,12 @@ def unmatched(mod, cursor=None):
         """
         subs = []
         for lo, hi in SIZE_BOUNDS:
-            sub = sorted([r for r in items if lo <= r[1] <= hi], key=lambda r: (r[0], -r[1]))
+            sub = sorted([r for r in items if lo <= r[1] <= hi], key=hub)
             if sub:
                 subs.append(sub)
         rest = [r for r in items if not any(lo <= r[1] <= hi for lo, hi in SIZE_BOUNDS)]
         if rest:
-            subs.append(sorted(rest, key=lambda r: (r[0], -r[1])))
+            subs.append(sorted(rest, key=hub))
         # Biggest band first each cycle, but START at the persisted cursor so consecutive claims
         # walk DOWN the bands instead of re-serving the biggest one every time.
         order = list(reversed(subs))
@@ -487,7 +520,7 @@ def gates_hold(gates=("levercheck.py", "blockercheck.py")):
 
 def main():
     if len(sys.argv) < 2:
-        sys.exit("usage: claim.py <main|NNN> [--release <addr> | --status] | --best | --pools")
+        sys.exit("usage: claim.py <main|NNN> [--release <addr> | --status | --hubs [N]] | --best | --pools")
     busy = set()
     if sys.argv[1] == "--best":
         p = pools(busy)
@@ -526,6 +559,13 @@ def main():
             if not q:
                 break
             print(q[0])
+        return 0
+
+    if "--hubs" in sys.argv:
+        i = sys.argv.index("--hubs") + 1
+        n = int(sys.argv[i]) if i < len(sys.argv) and sys.argv[i].isdigit() else 30
+        for degree, size, addr in hubs(mod)[:n]:
+            print(f"{addr} degree={degree} size={size}")
         return 0
 
     if "--status" in sys.argv:

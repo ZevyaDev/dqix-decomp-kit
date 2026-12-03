@@ -37,7 +37,14 @@ session) and probe with `--every`, which tallies every return value and keeps a 
   own functions write them.
 - The same thing gets the same word everywhere. Check `names.py show` (proposed and accepted rows
   too) and the dossier's callee names before choosing a word another row already uses differently;
-  when two functions touch the same object, compare the addresses a probe returns.
+  when two functions touch the same object, compare the addresses a probe returns. A value passed to a
+  named function's parameter takes that parameter's word (`defaultCursorIndex`, never `defaultCursor`).
+- House words, one per value across the whole pass: a 0/1 value takes an `is`/`has` stem; a loop index
+  is `i` (`j` inside it); the last handler argument of the dispatcher `func_ov024_021eb5d0` is `isHit`;
+  a handler's 0/1 not-dead local is `isTargetAlive`; the 0 main / 1 sub screen choice is
+  `isSubScreen`; BG control bits 2-5 are `characterBase`; a `StringList` local is `stringList`;
+  GameResources+0x3718 is `battleManager`, +0x36d0 `subScreenDisplay`. `names.py` refuses a row that
+  breaks one where the code shows it (`naming/lint.py`: `LINT WORD`, `LINT ONE WORD`).
 
 ## Evidence
 
@@ -46,7 +53,10 @@ Each row needs at least one item a reviewer can check without trusting you:
 - `src:` what the code does, citing the line (`src: returns &data_020fb3f0, declared Zone3D`)
 - `call:` how named or obvious callers use the result (`call: Object3D::AdvanceAnimations_v0 passes
   loopEntry->maybeSoundEffect`)
-- `upstream:` a human name the code touches (upstream types, methods, fields)
+- `upstream:` a human name the code touches (upstream types, methods, fields) that is on upstream
+  `main` (DQIX/dqix-decomp). A naming-pass name (`Stem_<addr>`, a landed member word) is cited as
+  `src:` or `call:` ("naming-pass word, landed in <commit>"), never as upstream; `names.py` refuses
+  either spelling (`LINT UPSTREAM`)
 - `str:` a string the function loads
 - `dyn:` a scenario observation (`dyn: menu 214496 calls, idle 117900: per-frame, not menu-specific`;
   `dyn: town probe: r1 is "*: Welcome back..." and the window shows it in main_0204500c_1after.png`)
@@ -56,7 +66,19 @@ A guess is not evidence. A name derived from another unlanded proposal says so (
 func_X -> Y`). Quote what a screenshot or probe shows exactly (text, counts, values), and cite only
 probes that exist under `$SP/names/dyn/probe/`; a near-match claimed as equal rejects the row.
 A call-site count comes from the dossier's `SITES` line and names its region (`usa 9 in 8
-functions`): a grep of the sources counts a function's JPN and USA/EUR `#if` copies twice.
+functions`): a grep of the sources counts a function's JPN and USA/EUR `#if` copies twice. A count or
+attribution that is off ("all 9 callers" when 8 do) rejects the row even when the stem holds. A
+"landed" citation must be landed (`names.py show`, status landed).
+
+A `.nat` string table (`actmsg_en.nat`, `mon_data_<LG>.nat`) is a 4-byte header, then 8-byte entries:
+a `short index`, then the string's offset. `StringList::NATData::GetString(N)` binary-searches for the
+entry whose index is N, so message N is the entry with index N. Entry 0 is `DUMMY` with index 0: read
+the index as the entry's low 16 bits, never its first word as one number (`0x00390000`).
+
+A forced state (a scenario writes game memory, then reads what the game does) is evidence only with
+both a `src:` item naming the game function that sets that state itself and a `dyn:` item quoting the
+game's own on-screen text for it, with its PNG. A bit set by hand and read back is not evidence;
+`names.py` refuses the row (`LINT FORCED`).
 
 ## Insides
 
@@ -86,10 +108,19 @@ timer) carries `dyn:` evidence from a probe of a function that reads it.
 
 The auditor gets the rows and the dossiers, not the namer's reasoning. For each row: is every evidence
 item true when checked against the source and the dossier, does the stem follow from it, does it hold
-for every caller, is it consistent with landed names, and is it the namer's own rather than an
-identifier from an external source (an SDK-style `NNS_`/`OS_` name, another project's name)? Does a
-function that is not plain carry `dyn:` evidence from a probe, and does the recorded probe
-(`dyn.py show`, its PNGs) say what the row claims? Does a field row's meaning hold in every function
-the type dossier lists for that field? For a kept-plain row, do the uses it cites really not show what
-the key holds? Reject it when one of them does: the key gets a name instead. Reply per key `accept` or
-`reject: <why>`. Reject when in doubt.
+for every caller (sample callers in several modules, not only the ones quoted), is it consistent with
+landed names and the batch's other rows, and is it the namer's own rather than an identifier from an
+external source (an SDK-style `NNS_`/`OS_` name, another project's name)? Does a function that is not
+plain carry `dyn:` evidence from a probe, and does the recorded probe (`dyn.py show`, its JSON and
+PNGs) say what the row claims: counts, frames, call sites, arguments, returns and on-screen text?
+Probes are deterministic, so rerun the cited one when no record covers a claim; two-console scenarios
+vary run to run, so judge their sites, arguments and returns. Does a field row's meaning hold in every
+function the type dossier lists for that field? For a kept-plain row, do the uses it cites (or ones it
+skipped) really not show what the key holds? Reject it when one of them does: the key gets a name
+instead.
+
+Reject a row when: any evidence item is false or unverifiable; a count or attribution is off; it cites
+a name as upstream or landed that is not; it breaks a house word or the batch's word for the same
+value; it rests on a forced state without the game's own setter and on-screen text; it is a parameter,
+local or member row of a function or type that is rejected; it repeats the fault an earlier review
+rejected it for. Reply per key `accept` or `reject: <why>`. Reject when in doubt.

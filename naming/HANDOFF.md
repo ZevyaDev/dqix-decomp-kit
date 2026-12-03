@@ -91,7 +91,10 @@ Evidence items start with their kind: `src:` (what the code does), `call:` (how 
 `naming/play/dqix_usa.json` is what driving the game has taught us: RAM addresses, coordinates and
 walk speed, input and boot timings, routes, NPC spots, menus, battle and multiplayer facts, and what
 each save and savestate holds. Read it before writing a scenario, and add every new fact you learn
-while playing to it in the same change as the scenario.
+while playing to it in the same change as the scenario. A fact states the condition it holds under
+(`one per frame while an alarm is queued`), from a run that shows both sides; `prready.py kit`
+refuses an added rate with no condition (`UNCONDITIONED RATE`). A scenario carries no docstring or
+comment: its name, `START` and `play(F)` say what it does.
 
 | play data | holds |
 |---|---|
@@ -108,17 +111,20 @@ the same calls. A new savestate goes into the next data release: `play.py pack D
 Names reach `ZevyaDev/dqix-decomp` as pull requests, like matches
 ([docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md): your fork as `origin`, ZevyaDev as `zevya`).
 
-1. Pick far-reaching keys first (`rank.py`), whole subsystems at a time, so the words agree. Take the
-   types it ranks as well as the functions: a type row (`Owner::*`) is every plain field of that
-   struct, and fields are named only when someone takes them. `rank.py` already leaves out keys
-   someone else holds.
+1. Reserve from the top of `rank.py`: the most callers, callees and references first, since naming a
+   hub names the calls around it. Take whole subsystems at a time, so the words agree, and the types
+   it ranks as well as the functions: a type row (`Owner::*`) is every plain field of that struct, and
+   fields are named only when someone takes them. `rank.py` already leaves out keys someone else
+   holds.
 2. Reserve them before any work: `python naming/reservations.py take KEY...`. It refuses a key held
    in another person's open kit issue or open decomp pull request (a listed function holds its
    parameters and locals too), and keeps your ONE open kit issue `Naming: N keys` (AGENTS.md rule 20).
    `python naming/reservations.py` lists every held key and its owner; `drop KEY...` releases yours.
    `names.py import` and `namesland.sh` refuse keys someone else holds.
 3. Write rows by [BRIEF.md](BRIEF.md), with `dyn:` evidence from `dyn.py probe`, and
-   `names.py import` them.
+   `names.py import` them. `import`, `add` and `check` refuse a row `naming/lint.py` flags: a false
+   `.nat` key clause, a non-upstream name cited as upstream, a house word broken, a state field with
+   no run, a forced state without the game's own setter and on-screen text.
 4. Audit: someone who did not write the rows (a second agent with only the rows, the dossiers and the
    BRIEF's Audit section) checks each one; `names.py accept` what passes, `names.py reject` the rest.
 5. Land on your fork: `git pull --rebase zevya decomp-matching` in the decomp, push it to your fork,
@@ -145,5 +151,5 @@ whose probe does not reproduce or whose evidence does not hold is not landed. Wh
   (`Struct_0206a3c0`); a key keeps whatever offset its plain name has.
 - A global is often declared with a different type in every unit (`data_02108760`: `char[]`, `int`,
   `Struct_02108760`); the rename covers all of them.
-- `prready.py` refuses only names on lines a change adds, so a rename touching hundreds of files is not
-  blamed for older names in them.
+- `prready.py` refuses every name `plainnames.py check` flags in a changed file, older lines too;
+  `namesland.sh` runs `plainnames.py fix` on the files it renames before `prready.py`.

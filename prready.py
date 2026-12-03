@@ -7,6 +7,9 @@
 
 Fetches the published kit and decomp-matching and compares your commits with them. Exit 0: READY.
 1: NOT READY, one line per problem saying what to do. 2: a fetch failed, or the hook blocked.
+Both refuse added comments and docstrings. decomp, once nothing else is wrong, ports the usa wiring to
+eur and jpn (regionsync.py) and builds all three regions: `ninja check`, and `ninja sha1` with
+arm7_bios.bin. PRREADY_SKIP_BUILD=1 skips that for a caller that builds every region itself.
 """
 import json
 import os
@@ -24,7 +27,14 @@ from namerules import MANGLED_FREE, own_ident
 import plausible
 from pragmas import codegen_pragmas
 
+sys.path.insert(0, os.path.join(kitpaths.KIT, "pad"))
+import decomment
+
 KIT, REPO = kitpaths.KIT, kitpaths.REPO
+REGIONS = ("usa", "jpn", "eur")
+PLAY_FACTS = re.compile(r"^naming/play/[^/]+\.json$")
+RATE = re.compile(r"(?i)\b(?:(?:one|once|1)\s+(?:per|a|every|each)|every|each)\s+(?:v?frame|line|tick|vblank)\b")
+CONDITION = re.compile(r"(?i)\b(?:while|when|until|unless|only|if|after|before|during|once\s+\w+\s+is)\b")
 MATCH_PATHS = ("src/", "include/", "config/")
 SOURCE = (".c", ".cpp", ".s")
 ADDR = re.compile(r"\b(02[0-9a-fA-F]{6})\b")
@@ -53,24 +63,6 @@ def with_renames(text, renames):
     return re.sub(r"\b[A-Za-z_]\w*\b", lambda m: renames.get(m.group(0), m.group(0)), text)
 
 
-def unrenamed(plus_lines, minus_lines, renames):
-    before = {l.rstrip() for l in with_renames("\n".join(minus_lines), renames).splitlines()}
-    return [l for l in plus_lines if l.rstrip() not in before]
-
-
-def introduced(problems, plus, repo=None):
-    added, out = {}, []
-    for line in problems:
-        file, num = line.split()[4].rsplit(":", 1)
-        if file not in added:
-            added[file] = {l.rstrip() for l in plus(file)}
-        with open(f"{repo or REPO}/{file}", encoding="utf-8", errors="replace") as fh:
-            text = fh.read().splitlines()
-        if 0 < int(num) <= len(text) and text[int(num) - 1].rstrip() in added[file]:
-            out.append(line)
-    return out
-
-
 def keeps_address(line, path, usa_tails):
     parts = line.split()
     tail = namerules.address_of(own_ident(parts[0]) or "") if parts else None
@@ -95,9 +87,9 @@ def toolchain_name(name):
     return name.startswith(("@", ".", "__sinit", "_ZZ", "_ZT", "_ZGV")) or "$" in name
 
 
-def upstream_names(tip):
-    paths = [p for p in files(REPO, tip, "config") if p.endswith("symbols.txt")]
-    texts = gitread.blobs(REPO, [f"{tip}:{p}" for p in paths]).values()
+def upstream_names(tip, repo=None):
+    paths = [p for p in files(repo or REPO, tip, "config") if p.endswith("symbols.txt")]
+    texts = gitread.blobs(repo or REPO, [f"{tip}:{p}" for p in paths]).values()
     full = set().union(*(names(t) for t in texts))
     idents = {own_ident(n) for n in full} | {c for n in full for c in re.findall(r"\d+([A-Za-z_]\w*)", n)}
     return full, idents
@@ -215,8 +207,54 @@ def staleness():
     return problems, kit_tip, decomp_tip
 
 
+def strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from strings(v)
+
+
+def unconditioned_rates(old, new):
+    try:
+        before = set(strings(json.loads(old))) if old.strip() else set()
+        after = list(strings(json.loads(new)))
+    except ValueError:
+        return []
+    out = []
+    for text in after:
+        if text in before:
+            continue
+        for m in RATE.finditer(text):
+            start = max(text.rfind(c, 0, m.start()) for c in "(;,:") + 1
+            ends = [i for i in (text.find(c, m.end()) for c in ");,") if i >= 0] + [len(text)]
+            if not CONDITION.search(text[start:min(ends)]):
+                out.append(text[start:min(ends)].strip())
+    return out
+
+
+def added_comments(repo, base, paths):
+    shown = gitread.blobs(repo, [f"{rev}:{p}" for p in paths for rev in (base, "HEAD")])
+    return {p: found for p in paths
+            if (found := decomment.added(shown.get(f"{base}:{p}", ""), shown.get(f"HEAD:{p}", ""), p))}
+
+
 def kit(kit_tip, decomp_tip):
     problems = []
+    base = git(KIT, "merge-base", kit_tip, "HEAD").stdout.strip() or kit_tip
+    changed = git(KIT, "diff", "--name-only", "--diff-filter=AMR", f"{base}..HEAD").stdout.split()
+    for path, found in added_comments(KIT, base, [p for p in changed if p.endswith(decomment.CODE)]).items():
+        problems.append(f"COMMENT {path}: adds {len(found)} comment(s) or docstring(s), first {found[0][:80]!r}; "
+                        "a name, a smaller function or the usage text says it")
+    facts = [p for p in changed if PLAY_FACTS.match(p)]
+    shown = gitread.blobs(KIT, [f"{rev}:{p}" for p in facts for rev in (base, "HEAD")])
+    for path in facts:
+        for clause in unconditioned_rates(shown.get(f"{base}:{path}", ""), shown.get(f"HEAD:{path}", "")):
+            problems.append(f"UNCONDITIONED RATE {path}: {clause[:100]!r}; a fact states when it holds "
+                            "(while, until, only when), from a run that shows both sides")
     if git(KIT, "diff", "--name-only", f"{kit_tip}...HEAD", "--", "worker_src/deadends.md").stdout.strip():
         problems.append("NO DEAD ENDS: the kit takes no worker_src/deadends.md change; record the miss in $SP "
                         "(blocker.py, the handoff) and open the pull request from a branch without it")
@@ -268,9 +306,12 @@ def decomp(decomp_tip):
              and os.path.isfile(f"{REPO}/{p}")]
     if named:
         import plainnames
-        fresh = lambda path: unrenamed(plus(path), minus(path), renames)
-        for line in introduced(plainnames.check(REPO, named), fresh):
+        for line in plainnames.check(REPO, named):
             problems.append(f"{line} (python plainnames.py fix {line.split()[4].rsplit(':', 1)[0]})")
+    code = [p for p in changed if p.startswith(("src/", "include/")) and p.endswith(decomment.CODE)]
+    for path, found in added_comments(REPO, decomp_tip, code).items():
+        problems.append(f"COMMENT {path}: adds {len(found)} comment(s), first {found[0][:80]!r}; delete them "
+                        "(only `// USA: <symbol>` region tags stay)")
     for path in changed:
         if path.startswith("src/"):
             gained = (len(codegen_pragmas("\n".join(plus(path)), path))
@@ -317,6 +358,40 @@ def decomp(decomp_tip):
     return problems
 
 
+def every_region(repo, sync=None):
+    missing = [r for r in REGIONS if not os.path.isdir(os.path.join(repo, "extract", r))]
+    if missing:
+        return [f"NOT BUILT {r}: no extract/{r} in {repo}; place that region's base ROM as the decomp README says "
+                f"and run python tools/configure.py {r}" for r in missing]
+    dirty = git(repo, "status", "--porcelain", "--untracked-files=no", "--", "src", "include", "config").stdout
+    if dirty.strip():
+        return [f"UNCOMMITTED {line[3:]}: the pull request carries commits only; commit it or drop it"
+                for line in dirty.splitlines()]
+    if sync is None:
+        import regionsync as sync
+    here = os.getcwd()
+    os.chdir(repo)
+    problems = []
+    try:
+        for region, tool in sync.PORTS.items():
+            sync.port(region, tool)
+        sha1 = os.path.isfile("arm7_bios.bin")
+        results = sync.green(REGIONS, sha1)
+        for region in sync.PORTS:
+            if not git(".", "diff", "--quiet", "--", f"config/{region}").returncode:
+                continue
+            if results[region][0]:
+                problems.append(f"NOT PORTED {region}: the usa wiring ports to {region} and builds; run "
+                                "python regionsync.py in the decomp and commit what it ports")
+            git(".", "checkout", "HEAD", "--", f"config/{region}")
+            if not results[region][0]:
+                results.update(sync.green([region], sha1))
+    finally:
+        os.chdir(here)
+    return problems + [f"RED {r}: " + " | ".join(results[r][1].strip().splitlines()[-3:])[-300:]
+                       for r in REGIONS if not results[r][0]]
+
+
 def hooked_target():
     try:
         event = json.load(sys.stdin)
@@ -354,6 +429,8 @@ def main():
         sys.exit(__doc__)
     problems, kit_tip, decomp_tip = staleness()
     problems += kit(kit_tip, decomp_tip) if target == "kit" else decomp(decomp_tip)
+    if target == "decomp" and not problems and not os.environ.get("PRREADY_SKIP_BUILD"):
+        problems += every_region(REPO)
     report = "\n".join(problems + [f"NOT READY: {len(problems)} problem(s)" if problems else "READY"])
     if hook:
         if problems:
