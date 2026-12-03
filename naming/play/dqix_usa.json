@@ -159,6 +159,10 @@
   },
   "free_memory": {
    "note": "free-memory bounds by index on the town route, the same at f22 and f907: 0 = 0x022A3200..0x023E0000 (the main heap takes all 0x13CE00 bytes), 3 = 0x01FFF280..0x02000000, 4 = empty at 0x027E0080."
+  },
+  "field_monster_objects": {
+   "addr": "0x020F33D8 + 8 + idx*4, idx 0x70-0x7B",
+   "note": "GameState (0x020F33D8) objects_ slots 0x70-0x7B are the field monsters (12 per active zone). In field_battle.mst (Western Stornway) objects 0x70-0x74 are in use, 0x75-0x7B read id 0xffff. Monster +0x2 id, +0x4 object index, +0x6 zone; +0x130 state (0 spawn: motion 5 for 1000 ms, or one update in grotto zones; 1 standing, ~4000 ms; 2 walking to node +0x164 with motion 1 and speed by +0x139 (1: 0x9a, 2: 0xe6); 8 touched the party (no updates until the battle); 9 in battle, motion 2; a defeated monster's slot reads id 0xffff); +0x14c ms in state, +0x150 update count, +0x154 ms outside state 0. Field monsters update every second frame (b441_fldmon)."
   }
  },
  "coordinates": {
