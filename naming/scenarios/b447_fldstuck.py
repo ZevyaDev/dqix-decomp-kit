@@ -1,9 +1,3 @@
-"""Field monster byte +0x17C set to 1. b444_fldalert's chase run (saves/story/018 quick save, Quarantomb L1,
-Laura alone: the same boot, monster log every 2 frames, leader approach and screenshots), with one change:
-the first time a monster whose detection mode +0x13A is 1-4 is seen in state 1, its byte +0x17C is poked to 1
-(the value the state-2 update writes when the monster walks into a wall), and the leader then stands still for
-B447_WAIT (default 400) frames before the approach. Output in names/b447/fldstuck/ (fldstuck.log, f<frame>.png).
-Memory written: that one byte, once."""
 import importlib.util
 import os
 

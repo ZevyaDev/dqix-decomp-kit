@@ -1,11 +1,3 @@
-"""Title menu: delete the adventure log, then watch the title menu that follows.
-
-Starts like M1_titleidle (saves/dq9ds_kheg_aug30.sav, power on to the title, Start). On the log
-list ('Continue your adventure.' / 'Delete adventure log.' / 'Configure Nintendo Wi-Fi Connection
-settings.') it presses Down and A (Delete adventure log.), then follows the STEPS below, saving
-both screens after every step to $SP/names/b448/deletelog/<step>.png and logging the frame and the
-title state byte data_ov004_02171034 + 3 (0x02171037) to deletelog.log. The save is a copy, so the
-deletion does not touch the play data."""
 import os
 
 import kitpaths
@@ -13,7 +5,6 @@ import kitpaths
 START = {"save": "saves/dq9ds_kheg_aug30.sav"}
 TITLE_STATE = 0x02171037
 OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b448", "deletelog"))
-# (name, keys, frames held, frames waited after)
 STEPS = [
     ("01_down", ["Down"], 4, 60),
     ("02_a_delete", ["A"], 4, 120),

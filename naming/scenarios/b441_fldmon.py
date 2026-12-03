@@ -1,8 +1,3 @@
-"""Field monster state log: the C8_battle_defend play (field_battle.mst, walk Left into the slime,
-defend three rounds, then 600 more frames) with every wandering-monster object (GameState objects 0x70-0x7b) logged after
-each step: state +0x130, previous state +0x134, stateTime +0x14c, +0x150, +0x154, target node +0x164,
-target object +0x166, +0x17a-+0x17d, motion +0xbe and move speeds +0xb0/+0xb2/+0xb4.
-Screens are kept whenever a monster's state changes."""
 import importlib.util
 import os
 import struct

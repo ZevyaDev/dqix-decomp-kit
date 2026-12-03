@@ -1,19 +1,3 @@
-"""Stornway inn (Erinn, Quester's Rest): cancel the inn menu, rest until evening, then stay the
-whole night at night.
-
-Starts like M3a_inn (states/host.sav + states/inn.0.mst). Erinn is talked to with A every 90 frames
-until the inn menu runs (inn +0x3BC == 1 and +0x3C2 == 1); then:
-  1. Down, Down, Up, Up (cursor moves over the menu), B (cancel); A every 90 frames until Erinn's
-     talk is over (the inn object's state is 5 or the field is back);
-  2. talk again, A until the menu runs, Down, A ('rest until evening'), A every 90 frames until
-     the talk is over;
-  3. the day timer (GameState +0x3CC) and time of day (+0x3DC) are poked to 0 (night) every frame
-     before talking again; A until the menu runs (two entries at night), A (stay the whole night),
-     A every 90 frames until the talk is over.
-
-Every frame it compares the inn object's bytes +0x3B8..+0x400 (INN: the object r0 of every M3a_inn
-probe of the inn functions) and the party's gold, and logs each change to inn.log with the frame
-number; each named step saves both screens."""
 import os
 import struct
 
@@ -94,7 +78,6 @@ def until_menu(F, name):
 
 
 def until_done(F, name):
-    """A every 90 frames until the inn object's state byte is 5 and stays so, at most 20 times."""
     for i in range(20):
         press(F, "A", 90, f"{name}_a{i}")
         if inn(F)[0x3BC - LO] == 5:
@@ -113,7 +96,6 @@ def talk(F, name):
 
 def play(F):
     watch(F, 30)
-    # 1. cancel the menu
     talk(F, "00_talk")
     until_menu(F, "01_menu")
     press(F, "Down", 20, "02_down1")
@@ -122,13 +104,11 @@ def play(F):
     press(F, "Up", 20, "05_up2")
     press(F, "B", 60, "06_cancelled")
     until_done(F, "07_bye")
-    # 2. rest until evening
     talk(F, "10_talk")
     until_menu(F, "11_menu")
     press(F, "Down", 20, "12_on_rest")
     press(F, "A", 60, "13_rest")
     until_done(F, "14_rested")
-    # 3. night: stay the whole night
     _poke["night"] = True
     watch(F, 30)
     shot(F, "20_night")

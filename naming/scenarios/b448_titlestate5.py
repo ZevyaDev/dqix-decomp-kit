@@ -1,12 +1,3 @@
-"""Title menu in title state 5 (forced by a poke): the log list with 'Continue your adventure.' that
-func_ov004_0216b498 builds with its last afb0 argument 0 when data_ov004_02171034 + 3 is 5.
-
-Starts like M1_titleidle (saves/dq9ds_kheg_aug30.sav, power on to the title, Start). From the
-Start press on, every frame it reads the title state byte data_ov004_02171034 + 3 (0x02171037);
-the first time it reads 1 (the value func_ov004_0216dad0 stores for this save) it writes 5 there,
-once, and logs the frame. The game itself stores 5 only in func_ov004_0216df7c. It then waits for
-the menu, saves both screens to $SP/names/b448/titlestate5/menu.png, idles 360 frames (idle.png),
-presses A with the cursor still on 'Continue your adventure.' and saves after_a.png 240 frames later."""
 import os
 
 import kitpaths

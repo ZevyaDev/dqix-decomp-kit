@@ -1,21 +1,3 @@
-"""Field monster alert. The leader walks round to the front of a wandering monster (a point 6 units
-along its facing +0xAE, radians in fx32, then 2.8 units; it steps away from any monster closer than
-2 units) so that the monster's party search (2 s after leaving state 0) finds the leader and the
-monster enters state 10 (the '!' over its head). Then 300 more frames (B444_AFTER).
-B444_SET picks the run (default flee):
-  flee    states/field_battle.mst (Kheg's Lv88 party): first the C8_battle_defend battle with the
-          she-slime (touch, defend, attack, back to the field), then the approach; the monster runs (state 6).
-  chase   saves/story/018 (quick save, Quarantomb L1, Laura's early party): boot, the approach; the
-          monster chases the leader (state 4) and touches the party.
-  vanish  states/field_battle.mst: the C8_battle_defend battle, then Kheg casts Vanish from the field menu
-          (the b11R1_vanish presses), then the approach with Vanish active.
-Every field monster object (GameState objects 0x70-0x7B) is logged every 2 frames: state +0x130,
-previous state +0x134, stateTime +0x14C, +0x150, search wait +0x154, target object +0x166, +0x16C,
-+0x170, +0x174, +0x17A-+0x17D, +0x138-+0x13C, +0x140, +0x184 and its +0xA/+0xC, motion +0xBE, speeds
-+0xB0/+0xB2/+0xB4, facing +0xAE and position +0x44/+0x4C; with each line the leader (GameState object 0):
-position +0x44/+0x4C, animation +0xC0, +0xC3, status record (+0x130) word +0, base stats (+0x134) attack
-+0x34 / defense +0x36, and the member record (+0x150) bytes +0x56C/+0x56D. Screens are kept whenever a
-monster's state changes and every 4 frames while a monster is in state 10. No memory is written."""
 import math
 import os
 import struct

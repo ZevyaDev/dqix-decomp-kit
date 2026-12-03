@@ -1,10 +1,3 @@
-"""Stornway church: cancel the priest's service menu with a touch outside the menu window.
-
-Same start and first steps as b445_church (saves/dq9ds_kheg_aug30.sav; Garrek marked dead and cursed,
-Natalia poisoned; A x3 to the priest's service menu), then a 4-frame touch at (60, 100) on the
-lower screen, on the Status window left of the service menu, then A x2 through the goodbye. Logs the
-church bytes like b445_church (church.log) and saves both screens at each named step.
-"""
 import importlib.util
 import os
 

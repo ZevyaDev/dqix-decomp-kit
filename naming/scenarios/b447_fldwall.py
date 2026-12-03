@@ -1,13 +1,3 @@
-"""Field monster walking into a wall. b444_fldalert's flee run (states/field_battle.mst, Western Stornway:
-the C8_battle_defend battle, the leader walks to the front of a wandering monster, it notices her (state
-10) and runs (state 6)), same monster log every 2 frames and screenshots. The monster that ran is then
-followed: its next walk (state 2, entered from state 1 after the flight) is the one the game lets collide
-with walls (the walk enter clears Object3D flag 0x80 when the previous state was 4, 5 or 6). While that
-walk lasts, its target position +0x158/+0x160 (x/z) is poked every B447_TURN (default 900) frames to a
-point 60 units from it, turning 90 degrees each time (north (-z) first, then west, east, south), until its +0x17C reads 1 or
-B447_FRAMES (default 3600) frames pass; then 300 more frames. An extra 'wall' line per step logs that
-monster's Object3D flags +0x6C, byte +0xE0, +0x158/+0x160, +0x17C, state and position.
-Output in names/b447/fldwall/ (fldwall.log, f<frame>.png). Memory written: the target x/z words only."""
 import importlib.util
 import os
 import struct

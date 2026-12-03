@@ -1,12 +1,3 @@
-"""Equip menu task / party member model load task log: the C4_equip play (inn.0.mst: X, Equip, Kheg,
-change one item, close with B) and 900 more frames, with GameResources' equip menu task node
-(*(resources + 0x3708)), the word at Zone3D (0x020fb3f0) + 0x424 and the twelve party member model load task nodes (resources + 0x373c + i * 0x48)
-read after every frame. A line is written whenever one of them changes; screens are kept whenever a
-node's step byte changes.
-
-B442_POKE (environment) pokes the first queued model load (party member 0) once, the frame it is seen
-queued at step 0, before its update runs: "hide" ORs 0x8 into the task's +0xb byte; "npc" writes 1 into
-the low nibble of byte +0x56b of the member's data (*(member object + 0x150)). Each poke is logged."""
 import importlib.util
 import os
 import struct

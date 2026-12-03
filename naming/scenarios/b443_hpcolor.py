@@ -1,13 +1,3 @@
-"""Field menu member names at four HP levels.
-
-From the b11R1_healfull start (Quester's Rest inn), pokes current HP in the party members' stat
-records (GameObject +0x130, +4): Kheg to 5% of max HP, Melanie to 20%, Garrek to 0 with the
-record's bit 0 set (as b11R1_deadspell does); Natalia keeps hers. Then X, Right, A (Spells &
-Abilities member list), A (Kheg's spells), Down, A (Heal's 'To who?' list), B, Down x4, A
-(Benediction), B until the main menu (+0x1bb8 = 1), Left, A (Items), A (Everyday Items), B x4.
-Each shot logs gPartyStatsCache rows 0-3 (+0 current HP, +8 max HP), the menu words +0x247c,
-+0x1bb8 and +0x1c26 and the menu's four 0x3c-byte member entries at +0x1ab0 (+0x34, +0x36).
-"""
 import importlib.util
 import os
 import struct
@@ -21,8 +11,8 @@ OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b443", "hpcolor"))
 H.OUT = OUT
 START = H.START
 STATS_CACHE = 0x020FDCB0
-MENU = 0x02388BAC  # the field menu every b11R1 probe of func_ov002_02159774 passes as r0
-PERCENT = {0: 5, 1: 20}  # Kheg, Melanie
+MENU = 0x02388BAC
+PERCENT = {0: 5, 1: 20}
 GARREK = 3
 
 
