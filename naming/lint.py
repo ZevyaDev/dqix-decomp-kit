@@ -57,6 +57,7 @@ FUNCTION_NAME = re.compile(r"\b(?:func_(?:ov\d{3}_)?[0-9a-f]{8}|[A-Z]\w*_(?:ov\d
 SCREEN_TEXT = re.compile(r"\.png\b[^;]*['\"]|['\"][^'\"]{3,}['\"][^;]*\.png\b")
 CODE_TOKEN = re.compile(r"`(\w+)`|\b(\w*[a-z0-9][A-Z_]\w*|_\w+|[A-Z]\w*_\w*)\b")
 PATH = re.compile(r"[\w./-]+\.(?:cpp|c|h|hpp|s|inc)\b")
+MEMBER_OF = re.compile(r"\b(\w+)::(\w+)\b")
 UPSTREAM_SAYS = re.compile(r"\bupstream (?:names?|calls?|spells?)\b")
 CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
 CAST = re.compile(r"^\(\s*(?:const\s+)?[A-Za-z_][\w\s:<>]*\**\s*\)\s*")
@@ -274,8 +275,10 @@ class Linter:
                 continue
             text = PATH.sub(" ", item[len("upstream:"):])
             tokens = {a or b for a, b in CODE_TOKEN.findall(text)}
+            tokens.update(t for pair in MEMBER_OF.findall(text) for t in pair)
             up = self.upstream()
-            foreign = sorted(t for t in tokens if namerules.address_of(t) and t not in up)
+            foreign = sorted(t for t in tokens if namerules.address_of(t) and t not in up
+                             and not namerules.DEFAULT.fullmatch(t))
             if foreign:
                 out.append(f"UPSTREAM {row['key']}: {', '.join(foreign)} not on upstream main; an upstream: item "
                            "cites upstream's own names, a naming-pass name goes in a src: or call: item")

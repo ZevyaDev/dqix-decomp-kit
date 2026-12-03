@@ -1161,6 +1161,9 @@ def _naming_lint_classes():
         "Struct_02002000::unknown_4_": ("isOpen", ["src: set by the opener"], {"STATE"}),
         "Struct_02002000::unknown_8_": ("changed", ["src: 0 or 1: set when the list moves", "dyn: y"], {"WORD"}),
         "Struct_02002000::unknown_c_": ("isShown", ["src: x", "dyn: t_watch run shows both"], set()),
+        "Struct_02002000::unknown_10_": ("word2", ["upstream: OAMEntry::word2 in include/NitroSDK/OAM.h"], set()),
+        "Struct_02002000::unknown_14_": ("allowDraw", ["upstream: Resources::allowDraw at +0x28; Struct_02002000 is "
+                                                       "func_02001000's view of it"], set()),
         "func_02007000::arg3": ("tileBase", ["src: bits 2-5 of BG0CNT"], {"WORD"}),
         "func_02006000": ("HasBuff", ["src: returns bit 0x2000", "dyn: t_poke: returns 1 after its POKES"],
                           {"FORCED"}),
@@ -1179,7 +1182,8 @@ def _naming_lint_classes():
                            ("t_watch", "def play(F):\n    con.read(0x02000000, 4)\n")):
             with open(os.path.join(scen, f"{name}.py"), "w", newline="\n") as fh:
                 fh.write(text)
-        linter = Lint.Linter(root, upstream={"StringList", "GetString"}, scenarios=scen)
+        linter = Lint.Linter(root, upstream={"StringList", "GetString", "OAMEntry", "word2", "Resources", "allowDraw"},
+                             scenarios=scen)
         got = {}
         for key, (stem, evidence, _) in rows.items():
             row = {"key": key, "evidence": evidence, **({"stem": stem} if stem else {"plain": True})}
