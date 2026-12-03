@@ -1,14 +1,3 @@
-"""Kheg casts a spell from the field Spells menu on Garrek (party index 3), with Garrek set up by B15H1_CASE just
-before the cast is confirmed:
-
-  hurt    Heal (row 1) on Garrek at 300 HP
-  dead    Heal on Garrek with the record's dead bit (0x1) set and 0 HP
-  zone    Heal on Garrek at 300 HP with his object's zone id (+0x6 short) changed to 1
-  battle  Heal on Garrek at 300 HP with his object's +0x1b2 short set to 1
-  poison  Mens Sana (row 6) on Garrek with the record's poison bit (0x2) set
-  clean   Mens Sana on Garrek without the poison bit
-
-The log (b15/H1/<case>/fieldcast.log) records Garrek's record word, HP, +0x6 and +0x1b2 at every shot."""
 import importlib.util
 import os
 import struct
