@@ -159,6 +159,10 @@
   },
   "free_memory": {
    "note": "free-memory bounds by index on the town route, the same at f22 and f907: 0 = 0x022A3200..0x023E0000 (the main heap takes all 0x13CE00 bytes), 3 = 0x01FFF280..0x02000000, 4 = empty at 0x027E0080."
+  },
+  "game_resources_task_nodes": {
+   "addr": "GameResources = *(0x020F33D8) = 0x022A6C28 in states/inn.0.mst; equip menu task node = *(resources + 0x3708); party member model load task nodes = resources + 0x373C + i*0x48, i 0-11",
+   "note": "Field menu Equip -> member opens the equipment screen through the type-2 task (0x022A432C): step +0x22 runs 0..7 (f185 queued, f216 menu allocated at +0x1C, f825 menu closed, f909 finished); menu +0x4E6 goes 0, 3, 1, -1 (closed). Closing it queued a type-0x13 model load task for Kheg (member 0, node 0 = 0x022AA364): step +0xA 0 (f840) -> 1 (f846) -> 2 (f851) -> 3 (f854), finished at f856. Zone3D (0x020FB3F0) + 0x424 read 1 from f864 to f882 while the equip task sat in step 6 (b442_equiptasks)."
   }
  },
  "coordinates": {
