@@ -1,11 +1,3 @@
-"""Loading indicator (data/ani/obj_loading.pac, object at 0x0214e4c8): boot like M2_revive (title ->
-continue -> first log) and log the indicator object's bytes every frame while the log loads into the
-field, with a screenshot each time a slime's state byte changes.
-
-B436_POKE=1 (output loadind_poke): once slime 1 and slime 2 reach state 1, write 2 into slime 1's
-+0x24 byte and 4 into slime 2's, then screenshot 2 frames later.
-B436_UNBLANK=1 (output loadind_unblank): once the show request's +0x50 byte is 1, write 0 into the
-request's isScreenBlanked byte +0x53 before the indicator is shown."""
 import os
 import struct
 
