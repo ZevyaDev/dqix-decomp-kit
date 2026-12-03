@@ -3,7 +3,7 @@
  "addresses": {
   "vcounter_alarm_list": {
    "addr": "0x02111654",
-   "note": "V-counter alarm list (func_020c9288 sets it up at boot, f17): +0 u16 set flag, +4 last line seen, +8 frame count (one per frame), +0xc first alarm, +0x10 last alarm. Two alarms are queued from f34/f35 on: 0x0214E5BC (line 0xC0, calls SendStagedVRAMDataToVRAM) and 0x0214E4DC (line 0xE1, calls func_020dbc0c). Alarm: +0 proc, +4 arg, +0xc due frame, +0x10 u16 line, +0x12 u16 late-line limit, +0x14 prev, +0x18 next, +0x1c repeat flag, +0x24 cancel flag; writing 0 to +0x1c or 1 to +0x24 stops the alarm after one more ring (b433_vcalarm)."
+   "note": "V-counter alarm list (func_020c9288 sets it up at boot, f17): +0 u16 set flag, +4 last line seen, +8 frame count (one per frame while an alarm is queued; it stops when the list empties), +0xc first alarm, +0x10 last alarm. Two alarms are queued from f34/f35 on: 0x0214E5BC (line 0xC0, calls SendStagedVRAMDataToVRAM) and 0x0214E4DC (line 0xE1, calls func_020dbc0c). Alarm: +0 proc, +4 arg, +0xc due frame, +0x10 u16 line, +0x12 u16 late-line limit, +0x14 prev, +0x18 next, +0x1c repeat flag, +0x24 cancel flag; writing 0 to +0x1c or 1 to +0x24 stops the alarm after one more ring (b433_vcalarm)."
   },
   "camera_follow_xyz": {
    "addr": "0x0210A134",
