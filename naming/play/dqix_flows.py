@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-KNOWLEDGE = json.loads((Path(__file__).parent / "dqix_usa.json").read_text())
+KNOWLEDGE = json.loads((Path(__file__).parent / "dqix_usa.json").read_text(encoding="utf-8"))
 NPC = KNOWLEDGE["maps"]["questers_rest_1f"]["npcs"]
 T = KNOWLEDGE["timings_frames"]
 
