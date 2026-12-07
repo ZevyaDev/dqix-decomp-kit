@@ -1,0 +1,93 @@
+import os
+import struct
+
+import kitpaths
+
+START = {"save": "saves/story/013 - Wight Knight Defeated.sav"}
+OUT = os.path.join(kitpaths.SP, "names", "b458", "noprofile")
+GAME_STATE = 0x020F33D8
+ZONE = 0x020FB3F0
+WINDOW = 0x021152F4
+RECEPTION = 0x02388BAC
+RESOURCES = 0x022A6C28
+
+
+def run_dir():
+    path = OUT
+    n = 2
+    while os.path.exists(path):
+        path = f"{OUT}.r{n}"
+        n += 1
+    os.makedirs(path)
+    return path
+
+
+def status(con):
+    state, step = struct.unpack("<hh", bytes(con.read(RECEPTION + 4, 4)))
+    entry, = struct.unpack("<h", bytes(con.read(RECEPTION + 0xA, 2)))
+    shown, message = struct.unpack("<ii", bytes(con.read(WINDOW + 0x998, 8)))
+    tail = bytes(con.read(RECEPTION + 0x13E8, 8)).hex()
+    guests, = struct.unpack("<i", bytes(con.read(ZONE + 0x840 + 0x1B34, 4)))
+    allowed = con.read(ZONE + 0x840 + 0x1B60, 1)[0]
+    profile = bytes(con.read(GAME_STATE + 0x569C, 8)).hex()
+    has_map = con.read(RECEPTION + 0x9AD, 1)[0]
+    tag = con.read(RECEPTION + 0x1008, 1)[0]
+    gift = con.read(RECEPTION + 0xF13, 1)[0]
+    fades = struct.unpack("<ii", bytes(con.read(RESOURCES + 0x14, 4)) + bytes(con.read(RESOURCES + 0x20, 4)))
+    return (f"reception state {state} step {step:#x} entryMode {entry} +0x9ad {has_map} +0xf13 {gift} "
+            f"+0x1008 {tag} +0x13e8 {tail} | window +0x998 {shown} +0x9a0 {message} | zone +0x2374 {guests} "
+            f"+0x23a0 {allowed} | GameState+0x569c {profile} | GameResources +0x14 {fades[0]} +0x20 {fades[1]}")
+
+
+def play(F):
+    import dqix_flows
+    from PIL import Image
+    con = F.cons[0]
+    out = run_dir()
+    log = open(os.path.join(out, "noprofile.log"), "w", encoding="utf-8")
+    last = [None]
+
+    def check():
+        line = status(con)
+        if line != last[0]:
+            log.write(f"f{con.frames} {line}\n")
+            log.flush()
+            last[0] = line
+
+    def wait(frames):
+        for _ in range(0, frames, 10):
+            F.run(10)
+            check()
+
+    def shot(name):
+        px = bytes(con.screen())
+        Image.frombuffer("RGBA", (256, 384), px, "raw", "BGRA", 0, 1).convert("RGB").save(
+            os.path.join(out, f"f{con.frames:05d}_{name}.png"))
+        log.write(f"f{con.frames} shot {name}\n")
+        log.flush()
+
+    def press(key, frames, name):
+        F.hold(0, [key], 3)
+        wait(frames)
+        shot(name)
+
+    dqix_flows.boot_all(F)
+    wait(300)
+    shot("boot")
+    log.write(f"pos {dqix_flows.leave_church(F, 0)}\n")
+    log.write(f"pos {dqix_flows.church_to_inn(F, 0)}\n")
+    wait(60)
+    shot("inn")
+    log.write(f"npc {F.go_npc(0, dqix_flows.NPC['Erinn'])}\n")
+    wait(90)
+    shot("erinn")
+    press("A", 120, "menu")
+    press("Down", 20, "pick")
+    press("A", 240, "canvass")
+    for n in range(2):
+        press("A", 200, f"a{n}")
+    press("Down", 30, "no_cursor")
+    press("A", 300, "no")
+    for n in range(4):
+        press("A", 150, f"c{n}")
+    log.close()
