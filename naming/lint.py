@@ -164,7 +164,7 @@ def assigned(body, slot):
     out = []
     for m in re.finditer(rf"(?<![=!<>.>])\b{slot}\s*=(?!=)\s*", body):
         depth, j = 0, m.end()
-        while j < len(body) and body[j] != ";" and depth >= 0:
+        while j < len(body) and body[j] != ";" and depth >= 0 and not (depth == 0 and body[j] == ","):
             depth += {"(": 1, ")": -1}.get(body[j], 0)
             j += 1
         out.append(body[m.end():j - (depth < 0)].strip())

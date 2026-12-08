@@ -1200,6 +1200,18 @@ def _naming_lint_classes():
     return None
 
 
+@check("naming lint ends an assignment at a top-level comma",
+       "#450's func_ov017_021bc77c::var33 is assigned in `(var33 = *var12, var33 == x)`; lint read the comparison "
+       "as its value and asked a zone id for an is/has stem")
+def _naming_lint_comma_assignment():
+    Lint = load("naming/lint")
+    if Lint.zero_one("if ((var5 = *arg0, var5 == arg1)) {}", "var5"):
+        return "a comma expression's comparison counted as var5's value"
+    if not Lint.zero_one("var5 = arg0 == arg1;", "var5"):
+        return "a plain comparison assignment no longer counts as 0/1"
+    return None
+
+
 @check("plainnames renames a macro body only in the definition its renamed use expands, not the other "
        "region block's copy",
        "batch 14 renamed Struct_ov009_021842a0::unknown_c4c_ through TAB_CURSOR in func_ov009_02188ee8.cpp's "
