@@ -186,6 +186,9 @@
   "zone_map_record_no_zoom": {
    "addr": "bit 0 of the byte at +0x4 of the zone record at *(Zone3D 0x020FB3F0 + 0x8)",
    "note": "set only for zones whose data/map/maplist9.bin record (opcode 0x67) has its 22nd parameter 1: 200 (C02 Gleeba), 201, 4104, 4504; after a load into such a zone the follow camera's +0x2C5 (camera 0x027E383C) is 0 and holding B opens the gesture list without zooming (kit naming/scenarios/b450_gleebazoom.py, saves/story/036: in the Gleeba church, zone 216, B zooms in; on the Gleeba street, zone 200, it does not)"
+  },
+  "teleport_list_b539": {
+   "note": "saves/dq9ds_kheg_aug30.sav + states/field_battle.mst, button presses and touches only (kit naming/scenarios/b539_browse.py): the Bag (X, A, A, Down to Bag, A) holds Chimaera wing as the third entry of page 2 of 13; Use opens the same 'To where?' list as Spells & Abilities > Zoom (6 towns a page, 3 pages with this save); on that list Right/Left or a touch on the arrows at lower-screen (250,114)/(143,114) change the page, B cancels, two touches on an entry at (180,36) pick it. In states/host.sav + states/inn.0.mst (b539_bonk.py) the same wing flung indoors shows a message beginning 'The party bang their hea'; there the Bag is opened by touching it twice at (35,118)."
   }
  },
  "coordinates": {
@@ -648,5 +651,6 @@
   "font_files": "0x0224C578 = 'msg/lc_m.NFTR.l', 'msg/lc_s.NFTR.l'; for language 6, 0x0224C570 = 'msg/kc_m.NFTR.l', 'msg/lc_s.NFTR.l'",
   "text_layers": "0x02290D38 = 0x022545A0 in the b13O1 runs: main layer 0x02254BB0, sub layer 0x02254BE0, upload bytes 0x02254C1C / 0x02254C1D",
   "utility_bin": "extract/usa/files/dwc/utility.bin: u32 FNT offset, FNT size, FAT offset, FAT size, then a NitroFS FNT and FAT (absolute start/end); '.l' files are LZ10."
- }
+ },
+ "inn_reception_load_b541": "Talking to Erinn (states/host.sav + inn.0.mst) loads the inn reception (object 0x02388bac, state short +4, step +6, entry mode +0xa) in state 0 with entry mode 3; in kit naming/scenarios/b458_canvass.py the reception is opened again with entry mode 2 after canvassing, and that load ends in state 5 instead of the menu state 2"
 }
