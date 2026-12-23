@@ -4,7 +4,7 @@ import struct
 import kitpaths
 
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
-OUT = os.path.join(kitpaths.SP, "names", "b477", "scanqr.log")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b477", "scanqr")) + ".log"
 MANAGER = 0x021075F4
 ZONE = 0x020FB3F0
 
