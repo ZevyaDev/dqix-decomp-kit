@@ -2,7 +2,7 @@ import os
 
 import kitpaths
 
-BLANK = os.path.join(kitpaths.SP, "names", "b526", "blank.sav")
+BLANK = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b526", "blank")) + ".sav"
 
 if not os.path.exists(BLANK):
     os.makedirs(os.path.dirname(BLANK), exist_ok=True)
