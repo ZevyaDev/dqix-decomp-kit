@@ -981,13 +981,14 @@ def _naming_reservations():
     return None if got == want else "foreign: %s" % got
 
 
-@check("naming reservations: evidence rows in a pull request's comments hold their keys, prose there does not",
+@check("naming reservations: evidence rows in the author's comments on a pull request hold their keys, prose and others' do not",
        "39 open naming pull requests listed ~10000 rows in comments; only 35 of the keys were held, so rank.py "
        "offered the rest to others")
 def _naming_reservations_comments():
     R = load("naming/reservations")
-    comments = ["- `func_02040000` -> `OpenDoor_02040000`\n  - call: `func_02050000` passes it\n"
-                "- `Struct_02010004::unknown_8_` stays plain\n  - only copied"]
+    comments = [["bob", "- `func_02040000` -> `OpenDoor_02040000`\n  - call: `func_02050000` passes it\n"
+                        "- `Struct_02010004::unknown_8_` stays plain\n  - only copied"],
+                ["carol", "- `func_02060000` -> `CloseDoor_02060000`"]]
     got = R.holders([{"ref": "decomp#2", "body": "`func_02020000`", "login": "bob", "comments": comments}])
     want = {"func_02020000", "func_02040000", "Struct_02010004::unknown_8_"}
     return None if set(got) == want else "holders: %s" % sorted(got)

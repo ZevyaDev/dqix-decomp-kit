@@ -1,5 +1,5 @@
 """Naming keys other people hold: every key listed in an open kit issue or an open decomp pull request
-(its body, and the evidence rows continued in its comments).
+(its body, and the evidence rows its author continued in comments).
 
     python naming/reservations.py               every reserved key, its issue or pull request, its owner
     python naming/reservations.py take KEY...   reserve KEYs in your open "Naming:" kit issue (opened if none)
@@ -49,7 +49,8 @@ def rows_in(text):
 def holders(items):
     out = {}
     for item in items:
-        for key in keys_in(item["body"]).union(*map(rows_in, item.get("comments", ()))):
+        own = [body for login, body in item.get("comments", ()) if login == item["login"]]
+        for key in keys_in(item["body"]).union(*map(rows_in, own)):
             out.setdefault(key, (item["ref"], item["login"]))
     return out
 
@@ -63,7 +64,7 @@ def open_items():
     for number, body, login, comments in json.loads(
             gh("pr", "list", "-R", repo(kitpaths.DECOMP_URL), "--state", "open", "--limit", "200",
                "--json", "number,body,author,comments",
-               "-q", "[.[] | [.number, .body, .author.login, [.comments[].body]]]")):
+               "-q", "[.[] | [.number, .body, .author.login, [.comments[] | [.author.login, .body]]]]")):
         items.append({"ref": f"decomp#{number}", "body": body, "login": login, "comments": comments})
     return items
 
