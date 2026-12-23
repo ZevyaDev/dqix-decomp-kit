@@ -8,7 +8,7 @@ spec = importlib.util.spec_from_file_location("battle", os.path.join(HERE, "batt
 B = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(B)
 START = B.START
-OUT = os.path.join(kitpaths.SP, "names", "b544", "acts")
+OUT = kitpaths.fresh(os.path.join(kitpaths.SP, "names", "b544", "acts"))
 PLANS = [
     [("item", 1, 0), ("defend",), ("ability", 11, 1), ("spell", 1, 0)],
     [("item", 1, 1), ("defend",), ("item", 1, 0), ("item", 1, 0)],
