@@ -1125,6 +1125,21 @@ def _names_undecided_gate():
     return None
 
 
+@check("naming/names.py imports a region-only final from a pull request body",
+       "decomp #478 lists data_ov000_021852d6 -> gComboLetterTSpriteSuffix_ov000_jpn_021852d6, the final landing "
+       "writes, and import stopped with 'is not a name form of it' on 5 pull requests")
+def _names_import_region_final():
+    N = load("naming/names")
+    for key, final, stem in (("data_ov000_021852d6", "gSpriteSuffix_ov000_jpn_021852d6", "gSpriteSuffix"),
+                             ("data_020f1670", "gPageTag_jpn_020f1670", "gPageTag"),
+                             ("func_jpn_02001000", "Reset_jpn_02001000", "Reset"),
+                             ("func_02001000", "Reset_02001000", "Reset")):
+        got = N.evidence_rows(f"- `{key}` -> `{final}`\n  - src: x\n")[0]["stem"]
+        if got != stem:
+            return f"{final}: {got}"
+    return None
+
+
 @check("naming lint refuses each row class a review corrected by hand, and passes the house forms",
        "the #395-#441 review corrected 427 of 3408 contributor rows by hand: a false .nat key clause, naming-pass "
        "names cited as upstream, house words (is/has, isHit, i, isSubScreen, characterBase, stringList), kept-plain "

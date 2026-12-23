@@ -108,6 +108,8 @@ def revision(row, ledger):
 
 
 def stem_of(key, final):
+    if "::" not in key and not REGION_TAG.search(key):
+        final = re.sub(r"_(?:jpn|eur)_(?=[0-9a-f]{8}(?:_|$))", "_", final)
     parts = final.split("_")
     for n in range(len(parts), 0, -1):
         stem = "_".join(parts[:n])
