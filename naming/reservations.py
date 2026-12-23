@@ -1,4 +1,5 @@
-"""Naming keys other people hold: every key listed in an open kit issue or an open decomp pull request.
+"""Naming keys other people hold: every key listed in an open kit issue or an open decomp pull request
+(its body, and the evidence rows continued in its comments).
 
     python naming/reservations.py               every reserved key, its issue or pull request, its owner
     python naming/reservations.py take KEY...   reserve KEYs in your open "Naming:" kit issue (opened if none)
@@ -18,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kitpaths
 
 KEY = re.compile(r"(?<![\w:])((?:func|data|inline|Struct|Enum|Type)_\w+(?:::\w+)?|[A-Za-z]\w*::(?:unknown\d*_[0-9a-f]+_(?:\d+_)?(?!\w)|\*))")
+ROW = re.compile(r"(?m)^- `([^`]+)` (?:-> `|stays plain)")
 TITLE = "Naming:"
 
 
@@ -40,10 +42,14 @@ def keys_in(text):
     return {key.removesuffix("::*") for key in KEY.findall(text or "")}
 
 
+def rows_in(text):
+    return keys_in(" ".join(ROW.findall(text or "")))
+
+
 def holders(items):
     out = {}
     for item in items:
-        for key in keys_in(item["body"]):
+        for key in keys_in(item["body"]).union(*map(rows_in, item.get("comments", ()))):
             out.setdefault(key, (item["ref"], item["login"]))
     return out
 
@@ -54,10 +60,11 @@ def open_items():
                                               "--limit", "500", "--json", "number,body,author",
                                               "-q", "[.[] | [.number, .body, .author.login]]")):
         items.append({"ref": f"kit#{number}", "body": body, "login": login})
-    for number, body, login in json.loads(gh("pr", "list", "-R", repo(kitpaths.DECOMP_URL), "--state", "open",
-                                              "--limit", "200", "--json", "number,body,author",
-                                              "-q", "[.[] | [.number, .body, .author.login]]")):
-        items.append({"ref": f"decomp#{number}", "body": body, "login": login})
+    for number, body, login, comments in json.loads(
+            gh("pr", "list", "-R", repo(kitpaths.DECOMP_URL), "--state", "open", "--limit", "200",
+               "--json", "number,body,author,comments",
+               "-q", "[.[] | [.number, .body, .author.login, [.comments[].body]]]")):
+        items.append({"ref": f"decomp#{number}", "body": body, "login": login, "comments": comments})
     return items
 
 

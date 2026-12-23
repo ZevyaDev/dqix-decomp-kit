@@ -981,6 +981,18 @@ def _naming_reservations():
     return None if got == want else "foreign: %s" % got
 
 
+@check("naming reservations: evidence rows in a pull request's comments hold their keys, prose there does not",
+       "39 open naming pull requests listed ~10000 rows in comments; only 35 of the keys were held, so rank.py "
+       "offered the rest to others")
+def _naming_reservations_comments():
+    R = load("naming/reservations")
+    comments = ["- `func_02040000` -> `OpenDoor_02040000`\n  - call: `func_02050000` passes it\n"
+                "- `Struct_02010004::unknown_8_` stays plain\n  - only copied"]
+    got = R.holders([{"ref": "decomp#2", "body": "`func_02020000`", "login": "bob", "comments": comments}])
+    want = {"func_02020000", "func_02040000", "Struct_02010004::unknown_8_"}
+    return None if set(got) == want else "holders: %s" % sorted(got)
+
+
 @check("naming reservations: a maintainer importing a pull request's rows is not refused by its author's hold",
        "`names.py import prN.md --by <author>` refused every row of a contributor's open decomp pull request "
        "as HELD by that same pull request")
