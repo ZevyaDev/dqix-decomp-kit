@@ -1,3 +1,7 @@
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import b507_lib
 
 START = {"save": "saves/story/038 - Drak.sav",
