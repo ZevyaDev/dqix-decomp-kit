@@ -513,6 +513,48 @@ def _naming_tree(d, symbols, files):
     return root
 
 
+@check("plainnames.redefined reports one name given to two locals of a scope, and no name reused across scopes",
+       "batch 600 named var10 and var12 of func_02037d88 gameResourceWords, and the landing found out from the "
+       "compiler, one file at a time, half way through the USA build")
+def _plainnames_redefined():
+    P = load("plainnames")
+    body = "int func_02001000(int count) {{\n    int total = 0;\n    for (int i = 0; i < count; i++) total += i;\n" \
+           "    for (int i = 0; i < count; i++) total += i;\n    int {} = 1;\n    return total;\n}}\n"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "func_02001000 kind:function(arm,size=0x20) addr:0x02001000\n",
+                            {"src/a.cpp": body.format("total"), "src/b.cpp": body.format("other")})
+        found = P.redefined(root, ["src/a.cpp", "src/b.cpp", "config/usa/arm9/symbols.txt"], ("usa",))
+    if len(found) != 1 or not found[0].startswith("REDEFINED src/a.cpp:5 "):
+        return "reported %s" % found
+    return None
+
+
+@check("a landing confines itself and every program it starts to workers() cores",
+       "dsd delink starts a thread per core whatever ninja's -j says, so three regions' delinks pinned the CPU at "
+       "96% in a landing capped at 3 workers")
+def _landing_confined():
+    import subprocess
+    if (os.cpu_count() or 1) > 64:
+        return None
+    if os.name == "nt":
+        child = ("import ctypes; k = ctypes.WinDLL('kernel32'); k.GetCurrentProcess.restype = ctypes.c_void_p; "
+                 "mask, system = ctypes.c_size_t(), ctypes.c_size_t(); "
+                 "k.GetProcessAffinityMask(ctypes.c_void_p(k.GetCurrentProcess()), ctypes.byref(mask), "
+                 "ctypes.byref(system)); print(bin(mask.value).count('1'))")
+    else:
+        child = "import os; print(len(os.sched_getaffinity(0)))"
+    code = f"import subprocess, sys, kitpaths; kitpaths.confine(); subprocess.run([sys.executable, '-c', {child!r}])"
+    ran = subprocess.run([sys.executable, "-c", code], cwd=KIT, capture_output=True, text=True,
+                         env=dict(os.environ, DQIX_JOBS="2"))
+    want = min(2, os.cpu_count() or 1)
+    if ran.stdout.strip() != str(want):
+        return "a child had %r cores, not %d: %s" % (ran.stdout.strip(), want, ran.stderr[-200:])
+    for name in ("landpr.py", "naming/names.py"):
+        if "kitpaths.confine()" not in open(f"{KIT}/{name}", encoding="utf-8").read():
+            return f"{name} does not confine its landing"
+    return None
+
+
 @check("plainnames keeps naming-pass names: Stem_<addr>, <stem>_<off>_ members, a named function's locals",
        "the naming pass's names would be turned back into func_/Struct_/unknown_/arg/var by the plain-name "
        "fix every integration and landpr run")

@@ -531,7 +531,7 @@ def apply(tree, ledger, todo):
         changed, misses = plainnames.rename_scoped(tree, scoped)
     changed = set(changed) | set(drop_aliases(tree, collapse))
     changed |= set(rename_globals(tree, {**mapping, **{alias: final for (_, alias), final in collapse.items()}}))
-    return sorted(changed), misses
+    return sorted(changed), misses + plainnames.redefined(tree, sorted(changed))
 
 
 def linter(tree, ledger):
@@ -556,6 +556,7 @@ def land(dry=False):
     if not todo:
         print("nothing accepted")
         return
+    kitpaths.confine()
     kit = kitpaths.KIT
     code, out = landpr.run(kit, sys.executable, f"{kit}/integ_tree.py", "sync")
     if code:

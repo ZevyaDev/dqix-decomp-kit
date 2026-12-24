@@ -113,6 +113,25 @@ def workers():
     return int(asked) if asked.isdigit() and int(asked) else max(1, (os.cpu_count() or 4) // 4)
 
 
+def confine():
+    total = os.cpu_count() or 1
+    cores = range(max(0, total - workers()), total)
+    if hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, cores)
+        os.nice(10)
+    elif os.name == "nt" and total <= 64:
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        kernel.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        idle_priority = 0x40
+        me = kernel.GetCurrentProcess()
+        if not (kernel.SetProcessAffinityMask(me, sum(1 << c for c in cores))
+                and kernel.SetPriorityClass(me, idle_priority)):
+            print(f"WARN not confined to {len(cores)} cores: error {ctypes.get_last_error()}")
+
+
 def busy():
     found = []
     for b in BUSY:

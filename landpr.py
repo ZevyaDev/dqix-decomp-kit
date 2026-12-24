@@ -210,6 +210,7 @@ def main():
     numbers = args
     if not numbers or not all(n.isdigit() for n in numbers):
         sys.exit(__doc__)
+    kitpaths.confine()
     code, out = run(KIT, sys.executable, f"{KIT}/integ_tree.py", "sync")
     if code:
         refuse(f"integ_tree.py sync: {out.strip()[-200:]}")

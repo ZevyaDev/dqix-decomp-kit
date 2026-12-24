@@ -362,6 +362,19 @@ def mangle_chunk(job):
     return found
 
 
+def redefined_chunk(job):
+    root, region, files = job
+    index = ci.Index.create()
+    prefix = norm(root) + "/"
+    found = set()
+    for path in files:
+        for diag in index.parse(f"{root}/{path}", args=args_for(root, path, region)).diagnostics:
+            if diag.severity >= ci.Diagnostic.Error and diag.location.file and "redefinition" in diag.spelling:
+                name = norm(diag.location.file.name).removeprefix(prefix)
+                found.add(f"REDEFINED {name}:{diag.location.line} {diag.spelling}")
+    return found
+
+
 def jobs(root, files, regions):
     workers = max(1, min(len(files), kitpaths.workers()))
     ordered = sorted(regions, key=lambda r: REGIONS.index(r) if r in REGIONS else len(REGIONS))
@@ -449,6 +462,11 @@ def mangles(root, files, regions):
         for (f, off), m in part.items():
             found.setdefault(f, {})[off] = m
     return {f: [m for _, m in sorted(rows.items())] for f, rows in found.items()}
+
+
+def redefined(root, files, regions=REGIONS):
+    files = [f for f in files if f.endswith((".c", ".cpp"))]
+    return sorted(set().union(*parallel(redefined_chunk, jobs(root, files, regions)))) if files else []
 
 
 def sources(root):
