@@ -144,6 +144,11 @@ def declared_type(body, slot):
     return None
 
 
+def is_shared_name(body, slot):
+    return len({" ".join(m.group(1).split()) for m in re.finditer(
+        rf"[;{{}}\n]\s*((?!return\b)[A-Za-z_][\w:<>]*(?:\s+[A-Za-z_][\w:<>]*)*[\s*&]*?[\s*&])\s*{slot}\s*[;=\[]", body)}) > 1
+
+
 def loop_counters(body):
     found = {}
     for m in re.finditer(r"\bfor\s*\(\s*((?:[A-Za-z_][\w\s]*\s+)?)((?:arg|var)\d+)\s*=\s*\d+\s*;[^;]*;\s*"
@@ -346,7 +351,7 @@ class Linter:
                 p = params[i] if params and i < len(params) else None
                 if p and namerules.CAMEL.fullmatch(p) and not namerules.SLOT.fullmatch(p):
                     named.add((callee, p))
-        if kind == "plain" and named:
+        if kind == "plain" and named and not is_shared_name(body, slot):
             callee, p = sorted(named)[0]
             out.append(f"ONE WORD {key}: kept plain, but it is passed as {callee}'s `{p}`; name it")
         for callee, p in sorted(named):

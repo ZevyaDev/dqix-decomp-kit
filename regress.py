@@ -1392,6 +1392,21 @@ def _naming_lint_classes():
     return None
 
 
+@check("naming lint lets a name shared by two region bodies' different locals stay plain",
+       "func_020200c0::var17 is the revocation text in the JPN body and the status flags in the USA/EUR body; lint "
+       "asked for the JPN callee's word, which is false in the other body, and import refused the row")
+def _naming_lint_shared_name():
+    Lint = load("naming/lint")
+    body = ("{\n#if defined(jpn)\n    if (arg0) {\n        char %s[3] = \"ab\";\n        DrawText(%s);\n    }\n#else\n"
+            "    unsigned int %s = *arg0;\n    if (%s & 1) return;\n#endif\n}")
+    if not Lint.is_shared_name(body % (("var17",) * 4), "var17"):
+        return "two declarations of different types counted as one local"
+    same = "{\n#if defined(jpn)\n    char* var1 = arg0;\n#else\n    char* var1;\n    var1 = arg0;\n    x = 2 * var1;\n#endif\n}"
+    if Lint.is_shared_name(same, "var1"):
+        return "the same local declared once per region counted as two"
+    return None
+
+
 @check("naming lint ends an assignment at a top-level comma",
        "#450's func_ov017_021bc77c::var33 is assigned in `(var33 = *var12, var33 == x)`; lint read the comparison "
        "as its value and asked a zone id for an is/has stem")
