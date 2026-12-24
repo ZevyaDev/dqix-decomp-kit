@@ -206,27 +206,27 @@ def batch(ledger):
     return [r for r in ledger.values() if r["status"] == "accepted"]
 
 
-def upstream_paths(tree):
+def upstream_files(tree):
+    import gitread
     import subprocess
     git = ["git", "-C", tree]
     if subprocess.run(git + ["rev-parse", "--git-dir"], capture_output=True).returncode:
-        return set()
+        return {}
     if subprocess.run(git + ["fetch", "-q", kitpaths.UPSTREAM_URL, kitpaths.UPSTREAM_BRANCH]).returncode:
         sys.exit(f"FETCH FAILED {kitpaths.UPSTREAM_URL} {kitpaths.UPSTREAM_BRANCH}")
     listed = subprocess.run(git + ["ls-tree", "-r", "--name-only", "FETCH_HEAD", "--", "src", "include"],
                             capture_output=True, text=True, check=True).stdout
-    return set(listed.split())
+    texts = gitread.blobs(tree, [f"FETCH_HEAD:{p}" for p in listed.split()])
+    return {spec.partition(":")[2]: text for spec, text in texts.items()}
 
 
-def upstream_callers(tree, keys, paths):
+def upstream_callers(tree, keys, files):
     want = {k.encode(): k for k in keys}
     out = []
-    for rel in sorted(paths):
-        path = os.path.join(tree, rel)
-        if os.path.isfile(path):
-            with open(path, "rb") as fh:
-                for token in sorted(set(TOKEN.findall(fh.read())) & want.keys()):
-                    out.append(f"UPSTREAM CALLER {want[token]}: upstream's {rel} uses it by this name")
+    for rel, text in sorted(files.items()):
+        if os.path.isfile(os.path.join(tree, rel)):
+            for token in sorted(set(TOKEN.findall(text.encode())) & want.keys()):
+                out.append(f"UPSTREAM CALLER {want[token]}: upstream's {rel} uses it by this name")
     return out
 
 
@@ -234,9 +234,9 @@ def problems(tree, ledger, todo, upstream=None):
     moved = landed_globals(ledger)
     tokens = tree_tokens(tree)
     out, finals = [], {}
-    paths = upstream_paths(tree) if upstream is None else upstream
+    files = upstream_files(tree) if upstream is None else upstream
     renaming = [r for r in todo if r["kind"] != "plain"]
-    out += upstream_callers(tree, sorted({current(r["key"], moved).partition("::")[0] for r in renaming}), paths)
+    out += upstream_callers(tree, sorted({current(r["key"], moved).partition("::")[0] for r in renaming}), files)
     named_now = {r["key"] for r in todo if r["kind"] == "func"}
     for r in todo:
         key = tree_key(r, moved)

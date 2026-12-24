@@ -780,12 +780,13 @@ def _names_upstream_caller():
     N = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(N)
     syms = "".join(f"{s} kind:function(arm,size=0x8) addr:0x{s[-8:]}\n" for s in ("func_0200a000", "func_0200a100"))
+    zone = "extern \"C\" void func_0200a000(void);\nvoid Zone() { func_0200a000(); }\n"
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         root = _naming_tree(d, syms, {
-            "src/World/Zone.cpp": "extern \"C\" void func_0200a000(void);\nvoid Zone() { func_0200a000(); }\n",
+            "src/World/Zone.cpp": zone,
             "src/ours.cpp": "extern \"C\" void func_0200a000(void);\nextern \"C\" void func_0200a100(void);\n"})
         rows = [N.proposal("func_0200a000", "Up", ["t"], "t"), N.proposal("func_0200a100", "Ours", ["t"], "t")]
-        found = N.problems(root, {}, rows, upstream={"src/World/Zone.cpp"})
+        found = N.problems(root, {}, rows, upstream={"src/World/Zone.cpp": zone})
     if not any(f.startswith("UPSTREAM CALLER func_0200a000") for f in found):
         return "a key upstream calls by its plain name was not refused: %s" % found
     return "a key only our files use was refused: %s" % found if any("func_0200a100" in f for f in found) else None
@@ -1278,12 +1279,46 @@ def _names_plain_row_not_upstream_caller():
         root = _naming_tree(d, "", files)
         kept = dict(N.plain_row("Struct_02012fa4::unknown_14_", ["only copied"], "t"), status="accepted")
         named = dict(N.proposal("Struct_02012fa4::unknown_18_", "count", ["src: x"], "t"), status="accepted")
-        plain_only = N.problems(root, {}, [kept], upstream={"include/Res.h"})
-        with_rename = N.problems(root, {}, [kept, named], upstream={"include/Res.h"})
+        plain_only = N.problems(root, {}, [kept], upstream=files)
+        with_rename = N.problems(root, {}, [kept, named], upstream=files)
     if plain_only:
         return "kept-plain row refused: %s" % plain_only
     if not any(p.startswith("UPSTREAM CALLER Struct_02012fa4") for p in with_rename):
         return "a renamed member of an upstream-used type passed: %s" % with_rename
+    return None
+
+
+@check("naming check reads upstream's own text for UPSTREAM CALLER, not this tree's copy of the file",
+       "13 members of Struct_02020554 in PR 466 were refused because our GameResources.h names the type, "
+       "while upstream's declares void* there and has no such type")
+def _names_upstream_caller_reads_upstream():
+    import importlib.util
+    import subprocess
+    spec = importlib.util.spec_from_file_location("names", os.path.join(KIT, "naming", "names.py"))
+    N = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(N)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
+    ours = "struct Struct_02020554 { int unknown_4_; };\nstruct Struct_02020558 { int unknown_4_; };\n"
+    theirs = "struct Struct_02020558 { int unknown_4_; };\n"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        up = os.path.join(d, "up")
+        os.makedirs(os.path.join(up, "include"))
+        with open(os.path.join(up, "include", "Res.h"), "w", encoding="utf-8") as fh:
+            fh.write(theirs)
+        for cmd in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "x"]):
+            subprocess.run(git + ["-C", up] + cmd, check=True, capture_output=True)
+        root = _naming_tree(os.path.join(d, "tree"), "", {"include/Res.h": ours})
+        subprocess.run(git + ["-C", root, "init", "-q"], check=True, capture_output=True)
+        N.kitpaths.UPSTREAM_URL, saved = up, N.kitpaths.UPSTREAM_URL
+        try:
+            rows = [N.proposal(f"{t}::unknown_4_", "count", ["src: x"], "t") for t in ("Struct_02020554", "Struct_02020558")]
+            found = N.problems(root, {}, rows)
+        finally:
+            N.kitpaths.UPSTREAM_URL = saved
+    if any(p.startswith("UPSTREAM CALLER Struct_02020554") for p in found):
+        return "a type only our copy names was refused: %s" % found
+    if not any(p.startswith("UPSTREAM CALLER Struct_02020558") for p in found):
+        return "a type upstream's own file names passed: %s" % found
     return None
 
 
