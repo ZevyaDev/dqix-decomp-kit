@@ -518,10 +518,10 @@ def _naming_tree(d, symbols, files):
        "compiler, one file at a time, half way through the USA build")
 def _plainnames_redefined():
     P = load("plainnames")
-    body = "int func_02001000(int count) {{\n    int total = 0;\n    for (int i = 0; i < count; i++) total += i;\n" \
+    body = "int Total_02001000(int count) {{\n    int total = 0;\n    for (int i = 0; i < count; i++) total += i;\n" \
            "    for (int i = 0; i < count; i++) total += i;\n    int {} = 1;\n    return total;\n}}\n"
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        root = _naming_tree(d, "func_02001000 kind:function(arm,size=0x20) addr:0x02001000\n",
+        root = _naming_tree(d, "Total_02001000 kind:function(arm,size=0x20) addr:0x02001000\n",
                             {"src/a.cpp": body.format("total"), "src/b.cpp": body.format("other")})
         found = P.redefined(root, ["src/a.cpp", "src/b.cpp", "config/usa/arm9/symbols.txt"], ("usa",))
     if len(found) != 1 or not found[0].startswith("REDEFINED src/a.cpp:5 "):
