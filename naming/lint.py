@@ -179,6 +179,7 @@ def assigned(body, slot):
 def zero_one(body, slot):
     if re.search(rf"\b{slot}\s*(?:\+\+|--|[-+*/|&^]=)|(?:\+\+|--)\s*{slot}\b|&\s*{slot}\b", body):
         return False
+    body = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', body)
     values = [re.sub(r"\w+_cast\s*<[^>]*>|<[\w\s:*]*>(?=\s*\()", " ", v) for v in assigned(body, slot)]
     if not values or not all(ZERO_ONE.fullmatch(v) for v in values):
         return False

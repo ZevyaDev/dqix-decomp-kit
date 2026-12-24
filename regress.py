@@ -1498,6 +1498,18 @@ def _naming_lint_comma_assignment():
     return None
 
 
+@check("naming lint does not read a comparison inside a string literal",
+       "func_ov004_0215bf94::var6 is the file extracted as \"itemname_<LG>.nat\"; lint read <LG> as a comparison "
+       "and asked a file pointer for an is/has stem")
+def _naming_lint_string_comparison():
+    Lint = load("naming/lint")
+    if Lint.zero_one('var6 = Extract("a.gp2", "itemname_<LG>.nat", &size);', "var6"):
+        return "a < inside a string literal counted as a comparison"
+    if not Lint.zero_one('var6 = Compare("a<b", arg0) == 0;', "var6"):
+        return "a comparison beside a string literal no longer counts as 0/1"
+    return None
+
+
 @check("naming lint lets a parameter that is reused as a loop counter keep its own word",
        "func_ov000_02161c0c takes a combatant index and counts its last loop with the same parameter; lint asked "
        "for `i`, and a kept-plain row was refused too, so no true row could land")
