@@ -158,10 +158,11 @@ def landed_row(key, final):
     return found
 
 
-def restate(key, status, **extra):
-    row = dict(rows()[key], status=status, t=time.strftime("%Y-%m-%dT%H:%M:%S"), **extra)
-    write([row])
-    return row
+def restate(changes, status, **extra):
+    ledger, now = rows(), time.strftime("%Y-%m-%dT%H:%M:%S")
+    new = [{**ledger[key], "status": status, "t": now, **extra, **change} for key, change in changes.items()]
+    write(new)
+    return new
 
 
 def tree_files(tree):
@@ -600,8 +601,7 @@ def land(dry=False):
     head = landpr.git(tree, "rev-parse", "--short", "HEAD")[1].strip()
     pooled = landpr.run(kit, sys.executable, f"{kit}/pad/repool.py", "--apply", "--rev", tip)[1].strip()
     print("pools: " + (pooled.splitlines() or [""])[-1])
-    for r in todo:
-        restate(r["key"], "landed", commit=head, final=r["final"])
+    restate({r["key"]: {"final": r["final"]} for r in todo}, "landed", commit=head)
     print(f"LANDED {len(todo)} name(s) in {len(changed)} file(s) at {head}")
 
 
@@ -648,16 +648,15 @@ def main():
         for key in args:
             if ledger.get(key, {}).get("status") != "proposed":
                 sys.exit(f"{key}: not proposed")
-            restate(key, "accepted")
+        restate({key: {} for key in args}, "accepted")
     elif cmd == "landed" and len(args) >= 2:
         ledger = rows()
         for key in args[1:]:
             if ledger.get(key, {}).get("status") != "accepted":
                 sys.exit(f"{key}: not accepted")
-        for key in args[1:]:
-            restate(key, "landed", commit=args[0])
+        restate({key: {} for key in args[1:]}, "landed", commit=args[0])
     elif cmd == "reject" and len(args) == 2:
-        row = restate(args[0], "rejected", why=args[1])
+        row = restate({args[0]: {}}, "rejected", why=args[1])[0]
         if row.get("was"):
             write([dict(landed_row(args[0], row["was"]), t=time.strftime("%Y-%m-%dT%H:%M:%S"))])
     elif cmd in ("check", "apply"):

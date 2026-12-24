@@ -623,6 +623,26 @@ def _plainnames_rename_scoped_only_names():
     return None if got == want else "got:\n%s" % got
 
 
+@check("naming/names.py reads the ledger once however many rows it accepts or lands",
+       "restate() reread the 22 MB ledger for each row, so marking batch 600's 1556 rows landed took 17 minutes "
+       "after the commit was already published, with the wave lock held")
+def _names_restates_once():
+    N = load("naming/names")
+    reads, read = [], N.rows
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        N.LEDGER = f"{d}/ledger.jsonl"
+        N.write([{"key": f"func_0200100{i}", "final": f"Old_0200100{i}", "status": "accepted", "t": "", "by": "x"}
+                 for i in range(3)])
+        N.rows = lambda: reads.append(1) or read()
+        N.restate({"func_02001000": {"final": "New_02001000"}, "func_02001001": {}}, "landed", commit="abc")
+        after = read()
+    got = [(after[f"func_0200100{i}"]["final"], after[f"func_0200100{i}"]["status"],
+            after[f"func_0200100{i}"].get("commit")) for i in range(3)]
+    if got != [("New_02001000", "landed", "abc"), ("Old_02001001", "landed", "abc"), ("Old_02001002", "accepted", None)]:
+        return "rows became %s" % got
+    return None if len(reads) == 1 else "read the ledger %d times for 2 rows" % len(reads)
+
+
 @check("naming/names.py renames a symbol in source, asm, mangled names and symbols.txt, never a path",
        "func_ names live in mangled _Z tokens with a length prefix, JPN #define aliases and delinks.txt "
        "paths; a whole-word rename misses the first and breaks the last")
