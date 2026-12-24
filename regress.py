@@ -1461,6 +1461,31 @@ def _naming_lint_shared_name():
     return None
 
 
+@check("naming lint takes a qualified word when several locals go to one parameter",
+       "func_ov004_02169b4c passes four string lists of one scope to FindStringInList_02072a68; lint asked for "
+       "`stringList` on each and the landing refuses one word twice in a scope, so no row could land")
+def _naming_lint_qualified_word():
+    Lint = load("naming/lint")
+    head = "extern \"C\" void* Find_02004000(void* stringList, int id);\nextern \"C\" void %s(void* arg0) {\n"
+    src = (head % "func_02001000" + "    void* var0 = arg0;\n    void* var1 = arg0;\n"
+           "    Find_02004000(var0, 1);\n    Find_02004000((char*)var1, 2);\n}\n"
+           + head.split("\n", 1)[1] % "func_02001100" + "    void* var0 = arg0;\n    Find_02004000(var0, 1);\n}\n")
+    rows = {("func_02001000::var0", "stringList"): set(), ("func_02001000::var1", "titleStringList"): set(),
+            ("func_02001000::var1", "titles"): {"ONE"}, ("func_02001100::var0", "titleStringList"): {"ONE"}}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        symbols = "".join(f"{name} kind:function(arm,size=0x100) addr:0x{name[5:]}\n"
+                          for name in ("func_02001000", "func_02001100"))
+        root = _naming_tree(d, symbols, {"src/a.cpp": src})
+        with open(f"{root}/config/usa/arm9/delinks.txt", "w", newline="\n") as fh:
+            fh.write("src/a.cpp:\n    .text start:0x02001000 end:0x02001200\n")
+        linter = Lint.Linter(root, upstream=set(), scenarios=d)
+        for (key, stem), want in rows.items():
+            got = {p.split()[0] for p in linter.row({"key": key, "stem": stem, "evidence": ["src: x"]})}
+            if got != want:
+                return "%s as %s: got %s, want %s" % (key, stem, sorted(got), sorted(want))
+    return None
+
+
 @check("naming lint ends an assignment at a top-level comma",
        "#450's func_ov017_021bc77c::var33 is assigned in `(var33 = *var12, var33 == x)`; lint read the comparison "
        "as its value and asked a zone id for an is/has stem")

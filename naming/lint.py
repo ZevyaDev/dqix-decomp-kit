@@ -252,6 +252,11 @@ class Linter:
             self._params[callee] = param_names(self._headers, callee) if callee in self._headers else None
         return self._params[callee]
 
+    def word_is_shared(self, body, text, slot, callee, word):
+        params = self.params(text, callee)
+        return any(name == callee and param == word and bare(arg) != slot and namerules.SLOT.fullmatch(bare(arg))
+                   for name, args, _ in calls(body) for arg, param in zip(args, params))
+
     def pokes(self, scenario):
         if scenario not in self._pokes:
             path = os.path.join(self.scenarios, f"{scenario}.py")
@@ -356,6 +361,8 @@ class Linter:
             out.append(f"ONE WORD {key}: kept plain, but it is passed as {callee}'s `{p}`; name it")
         for callee, p in sorted(named):
             shorter = re.fullmatch(rf"{re.escape(stem or '')}[A-Z]\w*", p) and namerules.address_of(callee)
+            if (stem or "").endswith(p[0].upper() + p[1:]) and self.word_is_shared(body, text, slot, callee, p):
+                continue
             if stem and stem != p and (p in HOUSE_WORDS or shorter):
                 out.append(f"ONE WORD {key}: passed as {callee}'s `{p}`; the same value takes the same word")
                 break
