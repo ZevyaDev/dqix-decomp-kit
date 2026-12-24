@@ -20,6 +20,7 @@ import kitpaths
 
 KEY = re.compile(r"(?<![\w:])((?:func|data|inline|Struct|Enum|Type)_\w+(?:::\w+)?|[A-Za-z]\w*::(?:unknown\d*_[0-9a-f]+_(?:\d+_)?(?!\w)|\*))")
 ROW = re.compile(r"(?m)^- `([^`]+)` (?:-> `|stays plain)")
+SOURCE_FILE = re.compile(r"\w+\.(?:cpp|hpp|inc|c|h|s)\b")
 TITLE = "Naming:"
 
 
@@ -54,7 +55,10 @@ def holders(items):
     out = {}
     for item in items:
         own = [body for login, body in item.get("comments", ()) if login == item["login"]]
-        for key in keys_in(item["body"]).union(*map(rows_in, own)):
+        body = item["body"] or ""
+        if item["ref"].startswith("decomp#"):
+            body = SOURCE_FILE.sub("", body)
+        for key in keys_in(body).union(*map(rows_in, own)):
             out.setdefault(key, (item["ref"], item["login"]))
     return out
 

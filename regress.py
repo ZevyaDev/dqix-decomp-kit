@@ -1131,6 +1131,17 @@ def _naming_reservations_comments():
     return None if set(got) == want else "holders: %s" % sorted(got)
 
 
+@check("naming reservations: a source file named in a pull request's body does not hold its function",
+       "batch 606 was refused for func_ov004_02166bd8: decomp#503 listed func_ov004_02166bd8.cpp among the files "
+       "it shares with another pull request")
+def _naming_reservations_files():
+    R = load("naming/reservations")
+    body = "- #499: `func_02010000.cpp`, src/Combat/Main/func_02020000.cpp\n- `func_02030000` -> `Do_02030000`"
+    got = [sorted(R.holders([{"ref": ref, "body": body, "login": "bob"}])) for ref in ("decomp#1", "kit#2")]
+    want = [["func_02030000"], ["func_02010000", "func_02020000", "func_02030000"]]
+    return None if got == want else "held: %s" % got
+
+
 @check("naming reservations: an issue body goes to gh on stdin, not on the command line",
        "`reservations.py take` with 619 keys died with WinError 206: the command line was too long")
 def _naming_reservations_long_body():
