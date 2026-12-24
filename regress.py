@@ -1259,7 +1259,7 @@ def _census_cache_per_tree():
                 asker.join()
             if sorted(scans) != [f"{d}/checkout", f"{d}/integration"]:
                 return "scanned %s" % [os.path.basename(s) for s in scans]
-            left = [n for n in os.listdir(f"{d}/names/census") if not n.endswith(".json")]
+            left = [n for n in os.listdir(f"{d}/names/census") if not n.endswith((".json", ".json.scan"))]
             if left:
                 return "left %s behind" % left
         if _kp.workers() > max(1, (os.cpu_count() or 4) // 4):
@@ -1410,6 +1410,39 @@ def _naming_lint_classes():
                            text=True, env=dict(os.environ, DQIX_NAMES_LEDGER=ledger, DQIX_REPO=root))
         if r.returncode == 0 or "LINT CLAUSE func_02001000" not in r.stdout + r.stderr or os.path.exists(ledger):
             return "names.py add took a CLAUSE row: rc %s %s" % (r.returncode, (r.stdout + r.stderr)[-300:])
+    return None
+
+
+@check("a census scan that is killed does not block the next one, and a live one does",
+       "a killed names.py check left usa.json.lock behind, and every census reader slept up to 10 minutes on it")
+def _naming_census_lock():
+    import subprocess
+    F = load("naming/fields")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        path = os.path.join(d, "usa.json")
+        hold = ("import sys, time\nsys.path[:0] = [%r, %r]\nimport fields\n"
+                "with fields.scanning(%r):\n    print('held', flush=True)\n    time.sleep(60)\n"
+                % (KIT, os.path.join(KIT, "naming"), path))
+        holder = subprocess.Popen([sys.executable, "-c", hold], stdout=subprocess.PIPE, text=True)
+        try:
+            if holder.stdout.readline().strip() != "held":
+                return "the holder never took the lock"
+            with open(path + ".scan", "a+b") as fh:
+                try:
+                    F.lock_file(fh)
+                    return "a second scan ran beside a live one"
+                except OSError:
+                    pass
+            holder.kill()
+            holder.wait()
+            waiter = subprocess.run([sys.executable, "-c", hold.replace("time.sleep(60)", "pass")],
+                                    capture_output=True, text=True, timeout=30)
+            if waiter.stdout.strip() != "held":
+                return "no lock after the holder was killed: %s" % waiter.stderr[-300:]
+        except subprocess.TimeoutExpired:
+            return "a killed scan still blocks the next one"
+        finally:
+            holder.kill()
     return None
 
 

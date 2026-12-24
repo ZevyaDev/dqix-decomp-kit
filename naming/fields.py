@@ -150,22 +150,26 @@ def cache_path(tree, region):
     return os.path.join(kitpaths.SP, "names", "census", f"{region}{own}.json")
 
 
+def lock_file(fh):
+    if os.name == "nt":
+        import msvcrt
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 @contextlib.contextmanager
 def scanning(path):
-    lock = path + ".lock"
-    while True:
-        try:
-            os.mkdir(lock)
-            break
-        except OSError:
-            with contextlib.suppress(OSError):
-                if time.time() - os.path.getmtime(lock) > 600:
-                    os.rmdir(lock)
-            time.sleep(0.5)
-    try:
+    with open(path + ".scan", "a+b") as fh:
+        while True:
+            try:
+                lock_file(fh)
+                break
+            except OSError:
+                time.sleep(0.5)
         yield
-    finally:
-        os.rmdir(lock)
 
 
 def census(tree=None, region="usa"):
