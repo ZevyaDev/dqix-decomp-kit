@@ -475,6 +475,35 @@ def _plainnames_region_order():
     return "renamed %r" % renamed if renamed else None
 
 
+@check("plainnames keeps a header's member while a source outside the files being fixed still uses it",
+       "batch 606's landing was red in func_020200c0.cpp: BattleList.h had changed, so its member unk was renamed "
+       "in the header alone")
+def _plainnames_header_users():
+    P = load("plainnames")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = d.replace("\\", "/")
+        for sub in ("src", "include", "upstream/src", "config/usa/arm9"):
+            os.makedirs(f"{root}/{sub}")
+        with open(f"{root}/config/usa/arm9/symbols.txt", "w") as fh:
+            fh.write("func_02001000 kind:function(arm,size=0x20) addr:0x02001000\n"
+                     "func_02001100 kind:function(arm,size=0x20) addr:0x02001100\n")
+        with open(f"{root}/include/shared.h", "w", newline="\n") as fh:
+            fh.write("#pragma once\nstruct Struct_02001000 { char unk[4]; int spare; };\n")
+        with open(f"{root}/include/outer.h", "w", newline="\n") as fh:
+            fh.write("#pragma once\n#include \"shared.h\"\n")
+        for name, header, member in (("02001000", "shared.h", "spare"), ("02001100", "outer.h", "unk[0]")):
+            with open(f"{root}/src/func_{name}.cpp", "w", newline="\n") as fh:
+                fh.write(f"#include \"../include/{header}\"\n"
+                         f"extern \"C\" int func_{name}(struct Struct_02001000* arg0) {{ return arg0->{member}; }}\n")
+        files = ["include/shared.h", "src/func_02001000.cpp"]
+        up = P.Upstream(f"{root}/upstream")
+        results, _ = P.apply_plan(root, P.Planner(root, P.scan_tree(root, files, ("usa",)), up, set(files)).run())
+        header = results.get("include/shared.h", b"").decode()
+    if "char unk[4]" not in header or "int unknown_4_" not in header:
+        return "header became %r" % header
+    return None
+
+
 @check("plainnames renames a parameter inside every region's copy of a macro",
        "#325's `#if defined(jpn) #define OBJ (base + 0xe20)` kept `base` after the parameter became arg0, "
        "because only the USA #define was rewritten; jpn was red")
@@ -769,6 +798,30 @@ def _names_region_addresses():
     if header or alone != "extern \"C\" int Total_02001000(void);\nint g() { return Total_02001000(); }\n":
         return "a region header or block was written:\n%s" % alone
     return None if collide and collide[0].startswith("ALIAS COLLIDES func_02003000") else "collision: %s" % collide
+
+
+@check("naming/names.py resumes a refused landing only from its own rename commit, on the tip, with the ledger unchanged",
+       "batch 606's retry would have repeated a 45-minute rename whose commit was still in the integration tree")
+def _names_resume():
+    import importlib.util
+    import subprocess
+    spec = importlib.util.spec_from_file_location("names", os.path.join(KIT, "naming", "names.py"))
+    N = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(N)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        def git(*args):
+            return subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        git("init", "-q")
+        git("commit", "-q", "--allow-empty", "-m", "tip")
+        tip = git("rev-parse", "HEAD")
+        git("commit", "-q", "--allow-empty", "-m", "Name 3 symbols")
+        named, when = git("log", "-1", "--format=%H %ct").split()
+        when = int(when)
+        got = [bool(N.resumable(d, *case)) for case in (
+            (tip, named, 3, when - 5), (named, named, 3, when - 5), (tip, named, 4, when - 5),
+            (tip, named, 3, when + 5), (tip, "0" * 40, 3, when - 5))]
+    return None if got == [False, True, True, True, True] else "refused %r" % got
 
 
 @check("naming/names.py drops the #undef of an alias it drops, and keeps it while another alias of the key remains",

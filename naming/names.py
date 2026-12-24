@@ -13,7 +13,9 @@
     python naming/names.py check [DIR]             every accepted row not landed, against DIR
     python naming/names.py apply DIR               rename them in decomp tree DIR
     python naming/names.py show [KEY...]
-    bash naming/namesland.sh [--dry]               apply in the integration tree, gate every region, publish
+    bash naming/namesland.sh [--dry] [--resume C]  apply in the integration tree, gate every region, publish;
+                                                   --resume starts from C, the `Name N symbols` commit of a
+                                                   refused landing of the same rows on the same tip
 
 A key is the plain name in the tree (namerules.py): `func_ov012_021e4bc8`, `data_02101234`,
 `Struct_020a1234`, `Struct_020a1234::unknown_34_`, `func_02012345::arg0`. The final name is the stem plus
@@ -559,7 +561,22 @@ def held_by_others(todo):
     return {key: owner for key, owner in reservations.taken_by_others(list(by)).items() if owner[1] != by[key]}
 
 
-def land(dry=False):
+def resumable(tree, tip, commit, count, ledger_time):
+    import landpr
+    code, out = landpr.git(tree, "log", "-1", "--format=%P%n%ct%n%s", commit)
+    if code:
+        return f"--resume {commit}: no such commit"
+    parent, when, subject = out.strip().splitlines()
+    if parent != tip:
+        return f"--resume {commit}: not made on the tip {tip[:9]}"
+    if subject != f"Name {count} symbols":
+        return f"--resume {commit}: {subject!r} is not this batch of {count}"
+    if ledger_time > int(when):
+        return f"--resume {commit}: the ledger changed after it"
+    return None
+
+
+def land(dry=False, resume=None):
     import landpr
     ledger = rows()
     todo = batch(ledger)
@@ -577,7 +594,12 @@ def land(dry=False):
     landpr.git(tree, "checkout", "-q", "-f", "--detach", tip)
     landpr.UNDO.append((tree, tip))
     todo = localized(tree, todo)
-    found = problems(tree, ledger, todo) + undecided(tree, ledger, todo) + lint_rows(todo, tree, ledger)
+    count = sum(r["kind"] != "plain" for r in todo)
+    if resume:
+        bad = resumable(tree, tip, resume, count, os.path.getmtime(LEDGER))
+        found = [bad] if bad else []
+    else:
+        found = problems(tree, ledger, todo) + undecided(tree, ledger, todo) + lint_rows(todo, tree, ledger)
     try:
         held = held_by_others(todo)
     except (RuntimeError, OSError) as e:
@@ -585,11 +607,15 @@ def land(dry=False):
     found += [f"HELD {key}: {ref} ({owner})" for key, (ref, owner) in sorted(held.items())]
     if found:
         landpr.refuse("\n".join(found))
-    changed, misses = apply(tree, ledger, todo)
-    if misses:
-        landpr.refuse("\n".join(f"UNRESOLVED {m}" for m in misses))
-    landpr.git(tree, "add", "--", "src", "include", "config")
-    landpr.git(tree, "commit", "-q", "-m", f"Name {sum(r['kind'] != 'plain' for r in todo)} symbols")
+    if resume:
+        landpr.git(tree, "checkout", "-q", "-f", "--detach", resume)
+        changed = landpr.git(tree, "diff", "--name-only", tip, "HEAD")[1].split()
+    else:
+        changed, misses = apply(tree, ledger, todo)
+        if misses:
+            landpr.refuse("\n".join(f"UNRESOLVED {m}" for m in misses))
+        landpr.git(tree, "add", "--", "src", "include", "config")
+        landpr.git(tree, "commit", "-q", "-m", f"Name {count} symbols")
     landpr.plain_names(tree, tip)
     moved = landed_globals(ledger)
     renames = os.path.join(os.path.dirname(LEDGER), "renames.json")
@@ -684,8 +710,11 @@ def main():
             print(f"{len(todo)} name(s), {len(changed)} file(s) changed")
         print("\n".join(found) if found else f"OK {len(todo)} accepted")
         sys.exit(1 if found else 0)
-    elif cmd == "land" and args in ([], ["--dry"]):
-        land(dry=bool(args))
+    elif cmd == "land" and [a for a in args if a != "--dry"][::2] in ([], ["--resume"]):
+        rest = [a for a in args if a != "--dry"]
+        if len(rest) == 1:
+            sys.exit("--resume needs a commit")
+        land(dry="--dry" in args, resume=rest[1] if rest else None)
     elif cmd == "show":
         ledger = rows()
         for r in ledger.values():

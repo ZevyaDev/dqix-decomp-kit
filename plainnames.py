@@ -38,6 +38,7 @@ ARRAYS = {ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY, ci.TypeKind.VA
           ci.TypeKind.DEPENDENTSIZEDARRAY}
 MANGLED = {K.FUNCTION_DECL, K.CXX_METHOD, K.CONSTRUCTOR, K.DESTRUCTOR, K.CONVERSION_FUNCTION, K.VAR_DECL}
 REGIONS = ("usa", "jpn", "eur")
+HEADER_EXT = (".h", ".hpp", ".inc")
 IDENT = re.compile(r"~?[A-Za-z_][A-Za-z_0-9]*")
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
 ADDR = re.compile(r"^(?:func|data)_(?:ov(\d{3})_)?([0-9a-f]{8})$")
@@ -474,6 +475,11 @@ def sources(root):
                   for f in names if f.endswith((".c", ".cpp")))
 
 
+def headers(root):
+    return sorted(norm(os.path.relpath(os.path.join(d, f), root)) for top in ("include", "src")
+                  for d, _, names in os.walk(f"{root}/{top}") for f in names if f.endswith(HEADER_EXT))
+
+
 def addr_tuple(ov, hexa):
     return (int(ov) + 1 if ov else 0, int(hexa, 16), (f"ov{ov}_" if ov else "") + hexa)
 
@@ -594,6 +600,8 @@ class Planner:
         self.find = self.uf.find
         self.file_cache = {}
         self.asm_cache = {}
+        self.token_cache, self.dependent_cache, self.includers = {}, {}, None
+        self.shared_names = collections.defaultdict(set)
         by_site = collections.defaultdict(set)
         for site, target, text, macro in self.refs:
             if not macro:
@@ -1035,7 +1043,35 @@ class Planner:
             return root in self.named_roots
         if self.only is None:
             return True
-        return all(f in self.only for f in self.decl_files.get(root, ()))
+        return all(f in self.only for f in self.decl_files.get(root, ())) and not self.used_outside(root)
+
+    def used_outside(self, root):
+        shared = [f for f in self.decl_files.get(root, ()) if f.endswith(HEADER_EXT)]
+        if not shared or root not in self.shared_names:
+            return False
+        names = {n.encode() for n in self.shared_names[root]}
+        return any(names & self.outside_tokens(f) for h in shared for f in self.dependents(h))
+
+    def outside_tokens(self, file):
+        if file not in self.token_cache:
+            self.token_cache[file] = set(re.findall(rb"[A-Za-z_][A-Za-z0-9_]*", self.text(file)))
+        return self.token_cache[file]
+
+    def dependents(self, header):
+        if self.includers is None:
+            self.includers = collections.defaultdict(set)
+            for file in sources(self.tree) + headers(self.tree):
+                for path in re.findall(rb'(?m)^[ \t]*#[ \t]*include[ \t]*["<]([^">]+)[">]', self.text(file)):
+                    self.includers[os.path.basename(path.decode())].add(file)
+        if header not in self.dependent_cache:
+            seen, queue = {header}, [header]
+            while queue:
+                for file in self.includers.get(os.path.basename(queue.pop()), ()):
+                    if file not in seen:
+                        seen.add(file)
+                        queue.append(file)
+            self.dependent_cache[header] = sorted(f for f in seen if f not in self.only)
+        return self.dependent_cache[header]
 
     def run(self):
         self.functions()
@@ -1048,8 +1084,10 @@ class Planner:
         self.assign_locals()
         self.assign_names()
         self.decl_files = collections.defaultdict(set)
-        for k in self.decls:
+        for k, d in self.decls.items():
             self.decl_files[self.find(k)].add(k.rsplit(":", 1)[0])
+            if d["n"] and d["k"] not in ("P", "V"):
+                self.shared_names[self.find(k)].add(d["n"])
         wanted = collections.defaultdict(set)
         renamed = {}
         for site, target, text, _ in self.refs:

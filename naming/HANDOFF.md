@@ -70,7 +70,8 @@ evidence lives in the ledger.
     python naming/names.py check                   keys exist, finals are free, locals have a named function,
                                                    nothing UNDECIDED: every plain parameter, local and used
                                                    field of the batch's functions and types has a row
-    bash naming/namesland.sh [--dry]               integration tree, prready, ninja check + sha1 x3, publish
+    bash naming/namesland.sh [--dry] [--resume C]  integration tree, prready, ninja check + sha1 x3, publish;
+                                                   C: the `Name N symbols` commit of a refused landing
 
 The ledger is `$SP/names/ledger.jsonl` (`DQIX_NAMES_LEDGER` overrides it); the last row per key wins;
 status runs proposed, accepted, landed (with the commit), or rejected (with why). A new row for a landed
