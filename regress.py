@@ -1498,6 +1498,18 @@ def _naming_lint_comma_assignment():
     return None
 
 
+@check("naming lint lets a parameter that is reused as a loop counter keep its own word",
+       "func_ov000_02161c0c takes a combatant index and counts its last loop with the same parameter; lint asked "
+       "for `i`, and a kept-plain row was refused too, so no true row could land")
+def _naming_lint_reused_parameter():
+    Lint = load("naming/lint")
+    if Lint.loop_index("{ use(arg1); for (arg1 = 0; arg1 < 4; arg1++) { f(arg1); } }", "arg1"):
+        return "a parameter reused as a counter still has to be named i"
+    if not Lint.loop_index("{ int var2; for (var2 = 0; var2 < 4; var2++) { f(var2); } }", "var2"):
+        return "a local that only counts a loop no longer has to be named i"
+    return None
+
+
 @check("plainnames renames a macro body only in the definition its renamed use expands, not the other "
        "region block's copy",
        "batch 14 renamed Struct_ov009_021842a0::unknown_c4c_ through TAB_CURSOR in func_ov009_02188ee8.cpp's "

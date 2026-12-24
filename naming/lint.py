@@ -160,7 +160,7 @@ def loop_counters(body):
 
 def loop_index(body, slot):
     counters = loop_counters(body)
-    if slot not in counters:
+    if slot not in counters or slot.startswith("arg"):
         return False
     return counters[slot] or sum(1 for scoped in counters.values() if not scoped) == 1
 
