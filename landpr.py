@@ -247,7 +247,7 @@ def main():
     print(f"LANDED {' '.join('#' + n for n in numbers)} at {git(tree, 'rev-parse', '--short', 'HEAD')[1].strip()}")
     pooled = run(KIT, sys.executable, f"{KIT}/pad/repool.py", "--apply", "--rev", tip)[1].strip()
     print("pools: " + (pooled.splitlines() or [""])[-1])
-    if run(tree, "ninja", "report")[0] or run(KIT, sys.executable, f"{KIT}/integ_tree.py", "report")[0]:
+    if run(tree, "ninja", f"-j{kitpaths.workers()}", "report")[0] or run(KIT, sys.executable, f"{KIT}/integ_tree.py", "report")[0]:
         print("WARN ninja report failed -- cov.py is stale until the next wave")
 
 

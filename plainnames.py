@@ -363,7 +363,7 @@ def mangle_chunk(job):
 
 
 def jobs(root, files, regions):
-    workers = max(1, min(len(files), (os.cpu_count() or 2) - 2))
+    workers = max(1, min(len(files), kitpaths.workers()))
     ordered = sorted(regions, key=lambda r: REGIONS.index(r) if r in REGIONS else len(REGIONS))
     return [(root, region, files[i::workers]) for region in ordered for i in range(workers) if files[i::workers]]
 
@@ -424,8 +424,15 @@ def parallel(fn, work):
     if len(work) <= 3:
         yield from map(fn, work)
         return
-    with multiprocessing.Pool(min(len(work), max(1, (os.cpu_count() or 2) - 2))) as pool:
+    pool = multiprocessing.Pool(min(len(work), kitpaths.workers()))
+    try:
         yield from pool.imap(fn, work)
+        pool.close()
+    except BaseException:
+        pool.terminate()
+        raise
+    finally:
+        pool.join()
 
 
 def scan_tree(root, files, regions):

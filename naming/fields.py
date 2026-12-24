@@ -8,9 +8,11 @@ names.py check needs a row for each plain parameter, local and used field of a b
 census is cached per decomp HEAD in $SP/names/census/<region>.json while src, include and config are clean.
 """
 import collections
+import contextlib
 import os
 import re
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kitpaths
@@ -141,21 +143,49 @@ def same_path(a, b):
     return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
 
+def cache_path(tree, region):
+    import zlib
+    own = "" if same_path(tree, kitpaths.REPO) else \
+        f"-{zlib.crc32(os.path.normcase(os.path.abspath(tree)).encode()):08x}"
+    return os.path.join(kitpaths.SP, "names", "census", f"{region}{own}.json")
+
+
+@contextlib.contextmanager
+def scanning(path):
+    lock = path + ".lock"
+    while True:
+        try:
+            os.mkdir(lock)
+            break
+        except OSError:
+            with contextlib.suppress(OSError):
+                if time.time() - os.path.getmtime(lock) > 600:
+                    os.rmdir(lock)
+            time.sleep(0.5)
+    try:
+        yield
+    finally:
+        os.rmdir(lock)
+
+
 def census(tree=None, region="usa"):
     import json
     tree = tree or kitpaths.REPO
     head = head_of(tree)
-    path = os.path.join(kitpaths.SP, "names", "census", f"{region}.json")
-    if head and os.path.isfile(path):
-        with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-        if data.get("head") == head and same_path(data.get("tree", ""), tree):
-            return load(data)
-    c = scan(tree, region)
-    if head:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+    if not head:
+        return scan(tree, region)
+    path = cache_path(tree, region)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with scanning(path):
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            if data.get("head") == head and same_path(data.get("tree", ""), tree):
+                return load(data)
+        c = scan(tree, region)
+        with open(path + ".new", "w", encoding="utf-8") as fh:
             json.dump(dict(dump(c, head), tree=tree), fh)
+        os.replace(path + ".new", path)
     return c
 
 

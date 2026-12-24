@@ -137,12 +137,13 @@ def prewarm(region):
         list(pool.map(slurp, paths))
 
 
-def build(region, sha1=True):
+def build(region, sha1=True, share=1):
     prewarm(region)
-    code, out = run("ninja", "-f", ninja_file(region), "check")
+    jobs = f"-j{max(1, kitpaths.workers() // share)}"
+    code, out = run("ninja", jobs, "-f", ninja_file(region), "check")
     if code or not sha1:
         return code == 0, out
-    code, sha = run("ninja", "-f", ninja_file(region), "sha1")
+    code, sha = run("ninja", jobs, "-f", ninja_file(region), "sha1")
     return code == 0 and "OK" in sha, out + sha
 
 
@@ -159,7 +160,7 @@ def green(regions, sha1=True):
     if todo:
         tools()
         with concurrent.futures.ThreadPoolExecutor(len(todo)) as pool:
-            results.update(zip(todo, pool.map(lambda region: build(region, sha1), todo)))
+            results.update(zip(todo, pool.map(lambda region: build(region, sha1, len(todo)), todo)))
     return results
 
 
@@ -189,7 +190,7 @@ def compile_objects(region):
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"include {ninja_file(region)}\nbuild objects: phony {escaped}\n")
     prewarm(region)
-    run("ninja", "-f", path, "-k", "0", "objects")
+    run("ninja", f"-j{kitpaths.workers()}", "-f", path, "-k", "0", "objects")
 
 
 def ported(region):

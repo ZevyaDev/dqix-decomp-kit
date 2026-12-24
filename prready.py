@@ -140,7 +140,7 @@ def gained(pair):
 def plausible_gained(pairs):
     if len(pairs) < 200:
         return [gained(p) for p in pairs]
-    with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+    with ProcessPoolExecutor(kitpaths.workers()) as pool:
         return list(pool.map(gained, pairs, chunksize=32))
 
 

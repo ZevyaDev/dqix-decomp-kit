@@ -78,7 +78,7 @@ def plan(shards):
 
 def run_checks(shards=None):
     import subprocess
-    groups, known = plan(shards or max(4, min(16, (os.cpu_count() or 8) - 2)))
+    groups, known = plan(shards or _kp.workers())
     procs = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "--shard", ",".join(map(str, g))],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                               errors="replace") for g in groups]
@@ -995,6 +995,66 @@ def _naming_reservations_comments():
     return None if set(got) == want else "holders: %s" % sorted(got)
 
 
+@check("naming reservations: an issue body goes to gh on stdin, not on the command line",
+       "`reservations.py take` with 619 keys died with WinError 206: the command line was too long")
+def _naming_reservations_long_body():
+    R = load("naming/reservations")
+    calls = []
+
+    class Done:
+        returncode, stdout, stderr = 0, "", ""
+
+    def run(command, **options):
+        calls.append((command, options.get("input")))
+        return Done
+
+    real, R.subprocess = R.subprocess, type("Fake", (), {"run": staticmethod(run)})
+    try:
+        R.gh("issue", "edit", "7", "--body", "x" * 40000, "--title", "Naming: 9 keys")
+    finally:
+        R.subprocess = real
+    command, body = calls[0]
+    want = ["gh", "issue", "edit", "7", "--body-file", "-", "--title", "Naming: 9 keys"]
+    return None if command == want and body == "x" * 40000 else "ran %s" % [c[:40] for c in command]
+
+
+@check("plainnames closes its worker pool instead of killing it when every result is in",
+       "a names.py landing died with `PermissionError: Access is denied` from Pool.terminate on a worker "
+       "that was already exiting")
+def _plainnames_pool_closes():
+    P = load("plainnames")
+    ended = []
+
+    class Pool:
+        def __init__(self, n):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *error):
+            self.terminate()
+
+        def imap(self, fn, work):
+            return map(fn, work)
+
+        def close(self):
+            ended.append("close")
+
+        def terminate(self):
+            ended.append("terminate")
+
+        def join(self):
+            ended.append("join")
+
+    real, P.multiprocessing = P.multiprocessing, type("Fake", (), {"Pool": Pool})
+    try:
+        got = list(P.parallel(abs, [-1, -2, -3, -4]))
+    finally:
+        P.multiprocessing = real
+    return None if (got, ended) == ([1, 2, 3, 4], ["close", "join"]) else "%s %s" % (got, ended)
+
+
 @check("naming reservations: a maintainer importing a pull request's rows is not refused by its author's hold",
        "`names.py import prN.md --by <author>` refused every row of a contributor's open decomp pull request "
        "as HELD by that same pull request")
@@ -1087,6 +1147,47 @@ def _naming_rank_types():
     if not D.TYPE_KEY.match("Struct_02001000") or "unknown_8_" not in text or "func_ov002_02200000 [ov002]" not in text:
         return "dossier:\n%s" % text
     return None
+
+
+@check("the census is scanned once per tree and commit, whoever asks first, by at most a quarter of the cores",
+       "a landing's scan of its integration tree overwrote the checkout's cached census, so every dossier.py "
+       "rescanned the tree with 22 workers and 15 namers held the PC at 100% CPU")
+def _census_cache_per_tree():
+    import threading
+    F = load("naming/fields")
+    scans = []
+
+    def scan(tree, region):
+        scans.append(tree)
+        time.sleep(0.3)
+        return F.Census()
+
+    kept = F.scan, F.head_of, F.kitpaths
+    asked = os.environ.pop("DQIX_JOBS", None)
+    try:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            F.scan, F.head_of = scan, lambda tree: "c0ffee"
+            F.kitpaths = type("Paths", (), {"SP": d, "REPO": f"{d}/checkout"})
+            askers = [threading.Thread(target=F.census, args=(f"{d}/{tree}",))
+                      for tree in ("checkout", "integration") * 3]
+            for asker in askers:
+                asker.start()
+            for asker in askers:
+                asker.join()
+            if sorted(scans) != [f"{d}/checkout", f"{d}/integration"]:
+                return "scanned %s" % [os.path.basename(s) for s in scans]
+            left = [n for n in os.listdir(f"{d}/names/census") if not n.endswith(".json")]
+            if left:
+                return "left %s behind" % left
+        if _kp.workers() > max(1, (os.cpu_count() or 4) // 4):
+            return "workers() is %d" % _kp.workers()
+        os.environ["DQIX_JOBS"] = "2"
+        return None if _kp.workers() == 2 else "DQIX_JOBS=2 gave %d workers" % _kp.workers()
+    finally:
+        F.scan, F.head_of, F.kitpaths = kept
+        os.environ.pop("DQIX_JOBS", None)
+        if asked is not None:
+            os.environ["DQIX_JOBS"] = asked
 
 
 @check("naming check refuses a batch whose functions or types leave a plain parameter, local or used field "
@@ -4076,7 +4177,7 @@ def _regionsync_restores_only_red_modules():
         real = rs.run
         rs.run = lambda *args: (0, "") if args[0] == "ninja" else real(*args)
         rs.green = lambda regions: {region: green() for region in regions}
-        rs.configure, rs.kitpaths = lambda region: (0, ""), SimpleNamespace(SP=root)
+        rs.configure, rs.kitpaths = lambda region: (0, ""), SimpleNamespace(SP=root, workers=_kp.workers)
         cwd = os.getcwd()
         os.chdir(root)
         try:
@@ -4135,7 +4236,7 @@ def _regionsync_into_usa():
         real = rs.run
         rs.run = lambda *args: (0, "") if args[0] == "ninja" else real(*args)
         rs.green = lambda regions: {region: (True, "") for region in regions}
-        rs.configure, rs.kitpaths = (lambda region: (0, "")), SimpleNamespace(SP=root)
+        rs.configure, rs.kitpaths = (lambda region: (0, "")), SimpleNamespace(SP=root, workers=_kp.workers)
         rs.usa_gate = lambda module, start, src: "MATCH" if src.endswith("Grown.cpp") else "RESIDUE SIZE 4"
         cwd = os.getcwd()
         os.chdir(root)
@@ -4326,7 +4427,7 @@ def _regionsync_gate_prebuilds_ports():
         with open(f"{root}/config/usa/delinks.txt", "a", encoding="utf-8") as fh:
             fh.write("\nsrc/b.cpp:\n    .text start:0x2 end:0x4\n")
         rs.PORTS = {"jpn": "tools/port_jpn.py", "eur": "tools/port_eur.py"}
-        rs.kitpaths = SimpleNamespace(SP=root)
+        rs.kitpaths = SimpleNamespace(SP=root, workers=_kp.workers)
         cwd = os.getcwd()
         os.chdir(root)
         try:
@@ -6898,8 +6999,11 @@ def _landpr_report():
     tree = ast.parse(open(f"{KIT}/landpr.py", encoding="utf-8").read())
     main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
     calls = [ast.unparse(c) for c in ast.walk(main) if isinstance(c, ast.Call)]
-    if not any("'ninja', 'report'" in c for c in calls):
+    reports = [c for c in calls if c.startswith("run(tree, 'ninja'") and "'report'" in c]
+    if not reports:
         return "landpr.main() does not run `ninja report`"
+    if not all("kitpaths.workers()" in c for c in reports):
+        return "landpr.main() runs `ninja report` on every core"
     if not any("integ_tree.py" in c and "'report'" in c for c in calls):
         return "landpr.main() does not copy the report out of the integration tree"
     return None

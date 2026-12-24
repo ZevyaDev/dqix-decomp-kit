@@ -108,6 +108,11 @@ BUSY = ("pull_all.pid", "wave.lock", "claims/INTEGRATING")
 FRESH_EVERY = 600
 
 
+def workers():
+    asked = os.environ.get("DQIX_JOBS", "")
+    return int(asked) if asked.isdigit() and int(asked) else max(1, (os.cpu_count() or 4) // 4)
+
+
 def busy():
     found = []
     for b in BUSY:

@@ -28,7 +28,11 @@ def repo(url):
 
 
 def gh(*args):
-    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8")
+    args, body = list(args), None
+    if "--body" in args:
+        at = args.index("--body")
+        body, args[at:at + 2] = args[at + 1], ["--body-file", "-"]
+    r = subprocess.run(["gh", *args], input=body, capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         raise RuntimeError(f"gh {' '.join(args[:3])}: {r.stderr.strip()[:200]}")
     return r.stdout
