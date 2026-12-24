@@ -771,6 +771,27 @@ def _names_region_addresses():
     return None if collide and collide[0].startswith("ALIAS COLLIDES func_02003000") else "collision: %s" % collide
 
 
+@check("naming/names.py drops the #undef of an alias it drops, and keeps it while another alias of the key remains",
+       "the #480 landing left `#undef gStandAnimationName_ov017_021d73a4` blocks in 3 files whose #define was gone")
+def _names_alias_undef():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("names", os.path.join(KIT, "naming", "names.py"))
+    N = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(N)
+    block = "#if defined(jpn)\n#%s\n#endif\n"
+    use = "extern \"C\" int func_02003000(void);\n"
+    alias, other = "define func_02003000 func_02003300", "define func_02003000 func_02003400"
+    undef = block % "undef func_02003000"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "", {"src/a.cpp": block % alias + use + undef,
+                                    "src/b.cpp": block % alias + use + undef + block % other + use + undef,
+                                    "src/c.cpp": use + undef})
+        N.drop_aliases(root, {("func_02003000", "func_02003300"): "Reset"})
+        got = [open(f"{root}/src/{f}.cpp").read() for f in "abc"]
+    want = [use, use + undef + block % other + use + undef, use + undef]
+    return None if got == want else "sources: %s" % got
+
+
 @check("naming/names.py refuses a region alias declared with another signature where both names are visible",
        "batch 2 renamed JPN func_020474a8(4 args) to FormatMessageText_02046608 in files that also declare "
        "the USA 7-argument func_02046608 outside any #if: ten JPN units failed with illegal function overloading; "
@@ -6191,7 +6212,7 @@ def _dqtool_infer_region():
         return None
     r = subprocess.run([sys.executable, f"{KIT}/dqtool.py", "dis", "main", "0203edf4"], capture_output=True,
                        text=True, cwd=_kp.REPO, env={**os.environ, "DQIX_REGION": "jpn"})
-    if not r.stdout.startswith("func_0203edf4  arm  size=0x668"):
+    if not re.match(r"\w+  arm  size=0x668\n", r.stdout):
         return "dqtool dis main 0203edf4 under jpn printed %r" % r.stdout[:80]
     return None
 

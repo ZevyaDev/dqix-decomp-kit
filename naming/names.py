@@ -379,8 +379,11 @@ def drop_aliases(tree, pairs):
         with open(path, "rb") as fh:
             data = fh.read()
         new = data
-        for line in lines:
-            new = line.sub(b"", new)
+        for (key, _), line in zip(pairs, lines):
+            new, dropped = line.subn(b"", new)
+            word = re.escape(key.encode())
+            if dropped and not re.search(rb"(?m)^[ \t]*#[ \t]*define[ \t]+" + word + rb"\b", new):
+                new = re.sub(rb"(?m)^[ \t]*#[ \t]*undef[ \t]+" + word + rb"[ \t]*\r?\n", b"", new)
         if new != data:
             new = EMPTY_REGION.sub(b"", new)
             with open(path, "wb") as fh:
