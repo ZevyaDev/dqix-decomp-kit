@@ -1670,6 +1670,42 @@ def _landpr_drop_reviews_a_deletion():
         return "apply_fixes accepted a DROP path that exists at neither revision"
 
 
+@check("landpr --fixes commits more files than one Windows command line can name",
+       "#481-#489 changed 2463 files, 107105 characters of paths: git status died with WinError 206 after the merges")
+def _landpr_fixes_many_files():
+    import subprocess
+    L = load("landpr")
+    L.log_clean = lambda *args: None
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        tree, fixes = os.path.join(d, "t"), os.path.join(d, "fixes")
+        rels = [f"src/{i:04d}{'x' * 90}.cpp" for i in range(400)]
+        for root, text in ((tree, "int a;\n"), (fixes, "int b;\n")):
+            os.makedirs(os.path.join(root, "src"))
+            for rel in rels:
+                with open(os.path.join(root, rel), "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(text)
+
+        def git(*args):
+            return subprocess.run(["git", "-C", tree, *args], capture_output=True, text=True, check=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        git("config", "user.name", "t")
+        git("config", "user.email", "t@t")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        tip = git("rev-parse", "HEAD")
+        try:
+            L.apply_fixes(tree, fixes, ["1"], tip)
+        except OSError as e:
+            return "apply_fixes raised %s" % e
+        changed = len(git("diff", "--name-only", tip, "HEAD").split())
+        if git("log", "-1", "--format=%s") != "Clean #1" or changed != len(rels):
+            return "apply_fixes committed %d of %d files" % (changed, len(rels))
+        L.apply_fixes(tree, fixes, ["2"], tip)
+        if git("log", "-1", "--format=%s") != "Clean #1":
+            return "apply_fixes committed fixes that change nothing"
+    return None
+
+
 def _evo_score(sites_list):
     argv, sys.argv = sys.argv, ["evo_score.py", "main", "02011b68"]
     try:

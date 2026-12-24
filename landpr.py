@@ -181,8 +181,9 @@ def apply_fixes(tree, fixes, numbers, tip):
             with open(src, encoding="utf-8") as fh, open(f"{tree}/{rel}", "w", encoding="utf-8", newline="\n") as out:
                 out.write(fh.read())
             written.append(rel)
-    if written and git(tree, "status", "--porcelain", "--", *written)[1].strip():
-        git(tree, "add", "--", *written)
+    for i in range(0, len(written), 200):
+        git(tree, "add", "--", *written[i:i + 200])
+    if written and git(tree, "diff", "--cached", "--quiet")[0]:
         git(tree, "commit", "-q", "-m", "Clean " + " ".join("#" + n for n in numbers))
         log_clean(tree, numbers)
     return written + deleted
