@@ -39,6 +39,7 @@ import reservations
 LEDGER = os.environ.get("DQIX_NAMES_LEDGER") or os.path.join(kitpaths.SP, "names", "ledger.jsonl")
 SOURCE_EXT = (".c", ".cpp", ".h", ".hpp", ".inc", ".s")
 TOKEN = re.compile(rb"[A-Za-z_][A-Za-z0-9_]*")
+COMMENT = re.compile(rb"//[^\n]*|/\*.*?\*/", re.S)
 PATH_EXT = re.compile(rb"\.(?:cpp|c|h|hpp|inc|s)\b")
 SYMBOL_ADDR = re.compile(r"\baddr:0x([0-9a-fA-F]+)")
 ALIAS = re.compile(rb"(?m)^[ \t]*#[ \t]*define[ \t]+((?:func|data)_\w+)[ \t]+((?:func|data)_\w+)[ \t]*\r?$")
@@ -222,13 +223,17 @@ def upstream_files(tree):
 
 
 def upstream_callers(tree, keys, files):
-    want = {k.encode(): k for k in keys}
+    want = {}
+    for key in keys:
+        outer, _, inner = key.partition("::")
+        want.setdefault(outer.encode(), set()).add(inner.encode())
     out = []
     for rel, text in sorted(files.items()):
         if os.path.isfile(os.path.join(tree, rel)):
-            own = ALIAS.sub(rb"#define \1", text.encode())
-            for token in sorted(set(TOKEN.findall(own)) & want.keys()):
-                out.append(f"UPSTREAM CALLER {want[token]}: upstream's {rel} uses it by this name")
+            own = set(TOKEN.findall(ALIAS.sub(rb"#define \1", COMMENT.sub(b" ", text.encode()))))
+            for outer in sorted(own & want.keys()):
+                if want[outer] & (own | {b""}):
+                    out.append(f"UPSTREAM CALLER {outer.decode()}: upstream's {rel} uses it by this name")
     return out
 
 
@@ -238,7 +243,7 @@ def problems(tree, ledger, todo, upstream=None):
     out, finals = [], {}
     files = upstream_files(tree) if upstream is None else upstream
     renaming = [r for r in todo if r["kind"] != "plain"]
-    out += upstream_callers(tree, sorted({current(r["key"], moved).partition("::")[0] for r in renaming}), files)
+    out += upstream_callers(tree, sorted({tree_key(r, moved) for r in renaming}), files)
     named_now = {r["key"] for r in todo if r["kind"] == "func"}
     for r in todo:
         key = tree_key(r, moved)

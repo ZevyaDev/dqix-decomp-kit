@@ -1619,6 +1619,25 @@ def _names_upstream_caller_regional_alias():
     return None
 
 
+@check("naming check needs the member too for UPSTREAM CALLER, and reads no comment",
+       "Status::unknown_4_ was refused because upstream's ExtendedNitroVM.h has an unrelated `enum Status` "
+       "and a comment in IPC.cpp says Status")
+def _names_upstream_caller_member():
+    N = load("naming/names")
+    files = {"include/VM.h": "enum Status { Status_Open = 1 };\n",
+             "src/IPC.cpp": "// Send Fifo Status, func_0200a000\n/* unknown_4_ */\nint x;\n",
+             "include/Unit.h": "struct Unit { int unknown_4_; };\n"}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "", files)
+        free = N.upstream_callers(root, ["Status::unknown_4_", "Unit::unknown_8_", "func_0200a000"], files)
+        held = N.upstream_callers(root, ["Unit::unknown_4_", "Status"], files)
+    if free:
+        return "a key upstream does not use was refused: %s" % free
+    if len(held) != 2:
+        return "a key upstream uses passed: %s" % held
+    return None
+
+
 @check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
        "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
        "address, and recorded 0 calls")
