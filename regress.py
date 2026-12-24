@@ -1554,6 +1554,22 @@ def _names_upstream_caller_reads_upstream():
     return None
 
 
+@check("naming check leaves the regional side of an upstream alias out of UPSTREAM CALLER: it is another object",
+       "data_020ef794 was refused because upstream's BackgroundLoader.cpp has `#define data_020ef8a4 data_020ef794` "
+       "for JPN, where that address is the object USA calls data_020ef8a4")
+def _names_upstream_caller_regional_alias():
+    N = load("naming/names")
+    files = {"src/Loader.cpp": "#ifdef jpn\n#define data_020ef8a4 data_020ef794\n#endif\nint x = data_020ef8a4;\n"}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, "", files)
+        found = N.upstream_callers(root, ["data_020ef794", "data_020ef8a4"], files)
+    if any("data_020ef794" in f for f in found):
+        return "the JPN side of the alias was refused: %s" % found
+    if not any("data_020ef8a4" in f for f in found):
+        return "the symbol upstream's file uses passed: %s" % found
+    return None
+
+
 @check("naming graph lookup keeps the overlay of a key not in the tree: ovNNN_<addr> and Name_ovNNN_<addr>",
        "`dyn.py probe b11R1_healfull ov002_0215e900` probed func_ov001_0215e900, the first overlay at that "
        "address, and recorded 0 calls")

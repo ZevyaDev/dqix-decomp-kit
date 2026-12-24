@@ -226,7 +226,8 @@ def upstream_callers(tree, keys, files):
     out = []
     for rel, text in sorted(files.items()):
         if os.path.isfile(os.path.join(tree, rel)):
-            for token in sorted(set(TOKEN.findall(text.encode())) & want.keys()):
+            own = ALIAS.sub(rb"#define \1", text.encode())
+            for token in sorted(set(TOKEN.findall(own)) & want.keys()):
                 out.append(f"UPSTREAM CALLER {want[token]}: upstream's {rel} uses it by this name")
     return out
 
