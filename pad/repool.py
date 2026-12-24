@@ -168,6 +168,11 @@ def _declares(line, sym):
             and not any(tok.strip("*&") in KEYWORD for tok in lead.split()))
 
 
+def _defines_extern_c(text, sym):
+    return re.search(r'^[ \t]*extern\s+"C"\s+[A-Za-z_][\w \t\*&:<>]*?[ \t\*&]%s\s*\([^;{}()]*\)\s*\{'
+                     % re.escape(sym), text, re.M)
+
+
 def force_extern_c(text, sym, cxx):
     if not cxx:
         return text
@@ -266,6 +271,8 @@ def rewrite(text, cxx, spell, protos, gone, moved, defs, retypes=None):
     for newsym, oldw in sorted(used.items()):
         if any(_declares(ln, newsym) for ln in text.split("\n")):
             text = force_extern_c(text, newsym, cxx)
+            continue
+        if _defines_extern_c(text, newsym):
             continue
         proto = protos.get(plain(oldw) or oldw)
         if proto is None:

@@ -6019,6 +6019,17 @@ def _repool_cxx_identifier():
         return "a remangled callee's declaration was not retyped: %r" % new
 
 
+@check("repool declares nothing for a renamed function the parked source defines itself",
+       "attempts/func_02065990.cpp defines the function that became UpdateMessageWindow_02065990; repool pasted the "
+       "landed prototype above it, whose types the file lacks, and reverted its own rewrite as COMPILE-FAIL")
+def _repool_own_definition():
+    R = load("pad/repool")
+    source = 'extern "C" ARM void Total(unsigned char* self, int amount) {\n    self[0] = amount;\n}\n'
+    new, _what = R.rewrite(source, True, {"Total": "UpdateTotal"}, {"Total": ("void", "Window*, int")}, set(), {}, {})
+    if new != source.replace("Total", "UpdateTotal"):
+        return "the definition was not simply renamed: %r" % new
+
+
 @check("wgate selects ISA and size by physical address, not raw-name suffix",
        "JP021d4af8 was584B but raw name func_ov017_021d4af8 belonged at021d4f48/164B; name-first selected the wrong slot")
 def _gate_slot_address():
