@@ -485,8 +485,9 @@ def _plainnames_header_users():
         for sub in ("src", "include", "upstream/src", "config/usa/arm9"):
             os.makedirs(f"{root}/{sub}")
         with open(f"{root}/config/usa/arm9/symbols.txt", "w") as fh:
-            fh.write("func_02001000 kind:function(arm,size=0x20) addr:0x02001000\n"
-                     "func_02001100 kind:function(arm,size=0x20) addr:0x02001100\n")
+            kind = "kind:function(arm,size=0x20)"
+            for addr in ("02001000", "02001100"):
+                fh.write(f"func_{addr} {kind} addr:0x{addr}\n")
         with open(f"{root}/include/shared.h", "w", newline="\n") as fh:
             fh.write("#pragma once\nstruct Struct_02001000 { char unk[4]; int spare; };\n")
         with open(f"{root}/include/outer.h", "w", newline="\n") as fh:
