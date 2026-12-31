@@ -790,13 +790,14 @@ def _prready_renamed_names():
        "the batch 614 landing was refused: func_0200d8a8 stood in an old comment of func_0200d894.cpp, and its "
        "renamed line read as an added comment")
 def _prready_renamed_comment():
+    from types import SimpleNamespace
     R = load("prready")
     path = "src/func_02001000.cpp"
     before = "// readc.cpp (func_02002000) is the pair\nint f() { return 0; }\n"
     after = before.replace("func_02002000", "ReadByte_02002000")
     renames = {"func_02002000": "ReadByte_02002000"}
     for head, names, want in ((after, renames, 0), (after, {}, 1), (after + "// new\n", renames, 1)):
-        R.gitread.blobs = lambda repo, specs, head=head: {f"base:{path}": before, f"HEAD:{path}": head}
+        R.gitread = SimpleNamespace(blobs=lambda repo, specs, head=head: {f"base:{path}": before, f"HEAD:{path}": head})
         found = R.added_comments("", "base", [path], names).get(path, [])
         if len(found) != want:
             return "added_comments found %r, expected %d" % (found, want)
