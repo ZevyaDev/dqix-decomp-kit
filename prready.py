@@ -236,10 +236,10 @@ def unconditioned_rates(old, new):
     return out
 
 
-def added_comments(repo, base, paths):
+def added_comments(repo, base, paths, renames=None):
     shown = gitread.blobs(repo, [f"{rev}:{p}" for p in paths for rev in (base, "HEAD")])
     return {p: found for p in paths
-            if (found := decomment.added(shown.get(f"{base}:{p}", ""), shown.get(f"HEAD:{p}", ""), p))}
+            if (found := decomment.added(with_renames(shown.get(f"{base}:{p}", ""), renames), shown.get(f"HEAD:{p}", ""), p))}
 
 
 def kit(kit_tip, decomp_tip):
@@ -309,7 +309,7 @@ def decomp(decomp_tip):
         for line in plainnames.check(REPO, named, decomp_tip):
             problems.append(f"{line} (python plainnames.py fix {line.split()[4].rsplit(':', 1)[0]})")
     code = [p for p in changed if p.startswith(("src/", "include/")) and p.endswith(decomment.CODE)]
-    for path, found in added_comments(REPO, decomp_tip, code).items():
+    for path, found in added_comments(REPO, decomp_tip, code, renames).items():
         problems.append(f"COMMENT {path}: adds {len(found)} comment(s), first {found[0][:80]!r}; delete them "
                         "(only `// USA: <symbol>` region tags stay)")
     for path in changed:
