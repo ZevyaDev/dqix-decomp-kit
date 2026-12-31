@@ -10,7 +10,8 @@ Enum_<addr>[_B] with constants Enum_<addr>_<value> (m for minus); other typedefs
 members unknown_<hexoff>_ (bitfields unknown_<off>_<bit>_, more at one offset unknown1_<off>_);
 parameters arg<i>; locals var<i>. FILE is relative to the decomp tree ($DQIX_REPO, or --tree DIR).
 Names from the naming pass are kept (namerules.py): <Stem>_[ovNNN_]<addr> for functions, globals and
-types, <stem>_<hexoff>_ for members, and a named function's parameters and locals.
+types, <stem>_<hexoff>_ for members, and a named function's parameters and locals. check and fix also
+keep the parameter and local names FILE has at --base REF (default: the published decomp-matching).
 """
 import bisect
 import collections
@@ -24,9 +25,11 @@ import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 import clang.cindex as ci
 
+import gitread
 import kitpaths
 from namerules import MEMBER, NAMED
 
@@ -537,6 +540,28 @@ def upstream_tree(repo):
     return dest
 
 
+def held_names(repo, ref, files):
+    listed = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "--name-only", ref, "--", "src", "include"],
+                            capture_output=True, text=True, encoding="utf-8")
+    if listed.returncode:
+        sys.exit(f"NO BASE {ref} in {repo}: {listed.stderr.strip()[-200:]}")
+    there = listed.stdout.splitlines()
+    files = sorted(set(files) & set(there))
+    if not files:
+        return set()
+    wanted = set(files) | {p for p in there if p.startswith("include/") or p.endswith(HEADER_EXT)}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = norm(d)
+        for spec, text in gitread.blobs(repo, [f"{ref}:{p}" for p in sorted(wanted)]).items():
+            path = f"{root}/{spec.partition(':')[2]}"
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+        decls = scan_tree(root, files, REGIONS).decls
+    return {(decls[fn]["q"], d["n"]) for d in decls.values() if d["k"] in ("P", "V")
+            for fn in d.get("fns", [d["fn"]]) if fn in decls}
+
+
 class Upstream:
     def __init__(self, root):
         model = scan_tree(root, sources(root), ("usa",))
@@ -585,9 +610,10 @@ def asm_ranges(data):
 
 
 class Planner:
-    def __init__(self, tree, model, up, only=None, names=None):
+    def __init__(self, tree, model, up, only=None, names=None, base=None):
         self.tree = tree
         self.up = up
+        self.base = base
         self.only = only
         self.names = names or {}
         self.unmatched = []
@@ -967,6 +993,22 @@ class Planner:
                     self.key_names[sroot] = f"var{n}"
                     used.add(f"var{n}")
 
+    def keep_base_names(self):
+        if self.base is None:
+            return
+        renamed = collections.defaultdict(list)
+        for k, d in self.decls.items():
+            root = self.find(k)
+            if d["k"] in ("P", "V") and d["fn"] and d["n"] and self.key_names.get(root, d["n"]) != d["n"]:
+                renamed[root].append((k, d))
+        if not renamed:
+            return
+        held = held_names(self.tree, self.base, {k.rsplit(":", 1)[0] for rows in renamed.values() for k, _ in rows})
+        for root, rows in renamed.items():
+            if any((self.decls[fn]["q"], d["n"]) in held for _, d in rows
+                   for fn in d.get("fns", [d["fn"]]) if fn in self.decls):
+                del self.key_names[root]
+
     def assign_names(self):
         if not self.names:
             return
@@ -1082,6 +1124,7 @@ class Planner:
         self.assign_fields()
         self.assign_enumerators()
         self.assign_locals()
+        self.keep_base_names()
         self.assign_names()
         self.decl_files = collections.defaultdict(set)
         for k, d in self.decls.items():
@@ -1442,10 +1485,10 @@ def line_of(tree, key):
     return file, data.count(b"\n", 0, int(off)) + 1
 
 
-def plan_for(tree, files, only):
+def plan_for(tree, files, only, base):
     up = Upstream(upstream_tree(tree))
     model = scan_tree(tree, files, REGIONS)
-    planner = Planner(tree, model, up, only)
+    planner = Planner(tree, model, up, only, base=base)
     return planner, planner.run()
 
 
@@ -1458,9 +1501,9 @@ def rename_scoped(tree, names, up=None, regions=REGIONS):
     return sorted(results), misses + [f"UNMATCHED {key}" for key in planner.unmatched]
 
 
-def check(tree, files):
+def check(tree, files, base):
     only = set(files)
-    planner, plan = plan_for(tree, files, only)
+    planner, plan = plan_for(tree, files, only, base)
     problems = []
     for root, (old, new) in sorted(plan["renamed"].items()):
         sites = sorted(k for k in planner.decls if planner.find(k) == root and k.rsplit(":", 1)[0] in only)
@@ -1470,11 +1513,11 @@ def check(tree, files):
     return problems
 
 
-def fix(tree, files, whole=False):
+def fix(tree, files, base, whole=False):
     only = None if whole else set(files)
     targets = files if not whole else sources(tree)
     before = mangles(tree, targets, REGIONS)
-    planner, plan = plan_for(tree, targets, only)
+    planner, plan = plan_for(tree, targets, only, base)
     results, misses = apply_plan(tree, plan)
     for rel, data in results.items():
         open(f"{tree}/{rel}", "wb").write(data)
@@ -1483,20 +1526,33 @@ def fix(tree, files, whole=False):
     return sorted(results), misses, symbols
 
 
+def published(repo):
+    url, branch = kitpaths.DECOMP_URL, kitpaths.DECOMP_BRANCH
+    if subprocess.run(["git", "-C", repo, "fetch", "-q", url, branch], capture_output=True).returncode:
+        sys.exit(f"FETCH FAILED {url} {branch}; name the commit your work is based on with --base REF")
+    return subprocess.run(["git", "-C", repo, "rev-parse", "FETCH_HEAD"], capture_output=True, text=True).stdout.strip()
+
+
 def main():
     args = sys.argv[1:]
     tree = kitpaths.REPO
     if "--tree" in args:
         i = args.index("--tree")
         tree, args = norm(args[i + 1]), args[:i] + args[i + 2:]
+    base = None
+    if "--base" in args:
+        i = args.index("--base")
+        base, args = args[i + 1], args[:i] + args[i + 2:]
     if not args or args[0] not in ("check", "fix", "tree") or (args[0] != "tree" and len(args) < 2):
         sys.exit(__doc__)
+    if args[0] != "tree":
+        base = base or published(tree)
     files = [norm(f) for f in args[1:]]
     if args[0] == "check":
-        problems = check(tree, files)
+        problems = check(tree, files, base)
         print("\n".join(problems) if problems else "PLAIN")
         sys.exit(1 if problems else 0)
-    changed, misses, symbols = fix(tree, files, whole=args[0] == "tree")
+    changed, misses, symbols = fix(tree, files, base, whole=args[0] == "tree")
     for line in misses:
         print(f"UNRESOLVED {line}")
     print(f"plain names: {len(changed)} file(s) changed, {symbols} symbol(s) renamed")

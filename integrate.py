@@ -223,8 +223,8 @@ print(f"[{LBL}] base=0x{BASE:x}  {len(pending)} pending files{'  (DRY RUN)' if D
 _plain = sorted({os.path.relpath(f, REPO).replace("\\", "/") for f, _ in pending if not tracked(f)})
 if _plain and not DRY:
     # In-process, plainnames' Pool re-runs this unguarded module in each Windows worker: a hang.
-    _pn = subprocess.run([sys.executable, f"{KIT}/plainnames.py", "--tree", REPO.replace("\\", "/"), "fix", *_plain],
-                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    _pn = subprocess.run([sys.executable, f"{KIT}/plainnames.py", "--tree", REPO.replace("\\", "/"), "--base", "HEAD",
+                          "fix", *_plain], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if _pn.returncode:
         sys.exit(f"[{LBL}] plain names FAILED: {(_pn.stdout + _pn.stderr).strip()[-400:]}")
     for _line in _pn.stdout.strip().splitlines():

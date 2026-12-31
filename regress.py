@@ -603,6 +603,47 @@ def _plainnames_keeps_naming_pass_names():
     return "renamed %r, misses %s" % (results, misses) if results or misses else None
 
 
+@check("plainnames check and fix keep the parameter and local names a file has at the base, and rename new ones",
+       "landing decomp #503-#542 turned 124 lines of landed names back to arg/var, func_02053c6c's gameObject "
+       "in 30 files: the step saw only the changed files and never what decomp-matching already called them")
+def _plainnames_keeps_base_names():
+    import subprocess
+    P = load("plainnames")
+    old = ("#include \"shared.h\"\nextern \"C\" int func_02001100(void* gameObject);\n"
+           "extern \"C\" int func_02001000(char* messageWindow) {\n    int frameX = messageWindow[1];\n"
+           "    return frameX + func_02001100(messageWindow);\n}\n")
+    new = old.replace("extern \"C\" int func_02001000", "extern \"C\" int func_02001200(int speed);\n"
+                      "extern \"C\" int func_02001000", 1).replace("    return", "    int total = 2;\n    return total +")
+    want = new.replace("int speed", "int arg0").replace("total", "var1")
+    added = "extern \"C\" int func_02001200(int speed) { return speed; }\n"
+    kind = "kind:function(arm,size=0x20)"
+    symbols = "".join(f"func_{a} {kind} addr:0x{a}\n" for a in ("02001000", "02001100", "02001200"))
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = _naming_tree(d, symbols, {"src/a.cpp": old, "include/shared.h": "#pragma once\n"})
+
+        def git(*args):
+            return subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        base = git("rev-parse", "HEAD")
+        for rel, text in (("src/a.cpp", new), ("src/b.cpp", added)):
+            with open(f"{root}/{rel}", "w", newline="\n") as fh:
+                fh.write(text)
+        P.upstream_tree = lambda repo: f"{root}/upstream"
+        P.REGIONS = ("usa",)
+        flagged = [line.split()[5].rstrip(":") for line in P.check(root, ["src/a.cpp", "src/b.cpp"], base)]
+        P.fix(root, ["src/a.cpp", "src/b.cpp"], base)
+        with open(f"{root}/src/a.cpp") as a, open(f"{root}/src/b.cpp") as b:
+            got, other = a.read(), b.read()
+    if sorted(flagged) != ["speed", "speed", "total"]:
+        return "check flagged %s" % flagged
+    if got != want or "speed" in other:
+        return "got:\n%s\n%s" % (got, other)
+    return None
+
+
 @check("plainnames leaves a macro body alone when another expansion of it keeps the old name",
        "landing decomp #395-#441 renamed inline_0205faf4_7's parameter extra to arg0 through EW(o), and "
        "rewrote the #define that IsConditionMet_0205faf4 also expands with its own kept extra: usa was red")

@@ -306,7 +306,7 @@ def decomp(decomp_tip):
              and os.path.isfile(f"{REPO}/{p}")]
     if named:
         import plainnames
-        for line in plainnames.check(REPO, named):
+        for line in plainnames.check(REPO, named, decomp_tip):
             problems.append(f"{line} (python plainnames.py fix {line.split()[4].rsplit(':', 1)[0]})")
     code = [p for p in changed if p.startswith(("src/", "include/")) and p.endswith(decomment.CODE)]
     for path, found in added_comments(REPO, decomp_tip, code).items():

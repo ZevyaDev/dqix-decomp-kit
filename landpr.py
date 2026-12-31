@@ -124,7 +124,7 @@ def plain_names(tree, tip):
                if p.endswith((".c", ".cpp", ".h")) and os.path.isfile(f"{tree}/{p}")]
     if not changed:
         return
-    files, misses, _ = plainnames.fix(tree, changed)
+    files, misses, _ = plainnames.fix(tree, changed, tip)
     for line in misses:
         print(f"UNRESOLVED {line}")
     if git(tree, "status", "--porcelain", "--", "src", "include", "config")[1].strip():
