@@ -1,4 +1,3 @@
-"""Party raises its own stat buffs, each twice; writes no game memory."""
 import importlib.util
 import os
 

@@ -10,7 +10,7 @@ START = B.START
 ROUNDS = [
     [("ability", 6, 2), ("defend",), ("ability", 8, 1), ("spell", 4, 1)],
     [("ability", 1, 0), ("defend",), ("ability", 1, 0), ("spell", 4, 1)],
-]  # the ability list opens at the ability used last
+]
 
 
 def pick(F, *moves):

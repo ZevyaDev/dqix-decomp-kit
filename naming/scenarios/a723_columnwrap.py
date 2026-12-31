@@ -1,4 +1,3 @@
-"""Batch 723, KeyMenuCursor hasColumnWrap_3c_: Left and Right in the field menu and in the Equip member choice. Buttons only, no game memory written."""
 START = {"save": "states/host.sav", "state": "states/inn.0.mst"}
 
 

@@ -1,4 +1,3 @@
-"""Observatory shelf room: read the shelf at x -12.07; writes no game memory."""
 import math
 import struct
 

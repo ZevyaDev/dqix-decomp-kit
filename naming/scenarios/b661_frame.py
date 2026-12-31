@@ -1,6 +1,3 @@
-"""b661: a solo battle of story save 013 (walk_out of b461_learn), no memory writes. In the member command menu the
-stylus is dragged across entries (cursor frame), then the two-entry spell list, the item list and, through Misc and
-Equipment, the one-page weapon type list are opened."""
 import importlib.util
 import io
 import os
@@ -11,11 +8,10 @@ _spec.loader.exec_module(L)
 B = L.B
 START = L.START
 
-# key names, or a stylus drag (x0, y0, x1, y1) on the bottom screen
 STEPS = ["A", (97, 23, 97, 37), (97, 37, 155, 37), (155, 37, 97, 37),
-         "A", "B",                                        # spell list
-         "Right", "A", "B",                               # item list
-         "B", "Down", "Down", "Down", "A", "Down", "A",   # Misc, Equipment: weapon type list
+         "A", "B",
+         "Right", "A", "B",
+         "B", "Down", "Down", "Down", "A", "Down", "A",
          "B", "B", "B"]
 
 

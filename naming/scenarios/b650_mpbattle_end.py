@@ -1,4 +1,3 @@
-"""b535_mpbattle's two-console route, then A on both consoles until the battle is over. Reads memory only."""
 import os
 import shutil
 import tempfile

@@ -1,4 +1,3 @@
-"""Natalia casts Oomph on Kheg twice; writes no game memory."""
 import importlib.util
 import os
 
@@ -10,5 +9,5 @@ START = A.START
 A.ROUNDS = [
     [("defend",), ("defend",), ("spell", 3, 3), ("defend",)],
     [("defend",), ("defend",), ("spell", 1, 0), ("defend",)],
-]  # a list opens at the entry used last
+]
 play = A.play
