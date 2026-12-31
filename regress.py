@@ -1616,6 +1616,21 @@ def _naming_lint_string_comparison():
     return None
 
 
+@check("naming lint does not read a comparison inside a sum as a 0/1 value",
+       "func_ov031_0221aae4::var2 is `var6 / 6 + (var6 % 6 != 0)`, a digit count; lint saw the != and asked it "
+       "for an is/has stem")
+def _naming_lint_comparison_in_sum():
+    Lint = load("naming/lint")
+    for value in ("var6 / 6 + (var6 % 6 != 0)", "(arg0 == 1) * 4", "arg0->unknown_4_ - (arg1 < 2)", "!arg0 + 2"):
+        if Lint.zero_one(f"var2 = {value};", "var2"):
+            return f"`{value}` counted as a 0/1 value"
+    for value in ("arg0 + 1 == arg1", "(int)(arg0->unknown_4_ != 0)", "arg0->unknown_4_ > 3 && arg1", "!(arg0 + 1)",
+                  "(arg0 & 4) != 0", "(arg0 >> 2) == 1"):
+        if not Lint.zero_one(f"var2 = {value};", "var2"):
+            return f"`{value}` no longer counts as a 0/1 value"
+    return None
+
+
 @check("naming lint lets a parameter that is reused as a loop counter keep its own word",
        "func_ov000_02161c0c takes a combatant index and counts its last loop with the same parameter; lint asked "
        "for `i`, and a kept-plain row was refused too, so no true row could land")

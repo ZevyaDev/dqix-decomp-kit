@@ -176,12 +176,20 @@ def assigned(body, slot):
     return out
 
 
+def is_arithmetic(value):
+    outer = value.replace("->", ".")
+    while (inner := re.sub(r"\([^()]*\)|\[[^\[\]]*\]", "_", outer)) != outer:
+        outer = inner
+    return not re.search(r"[=!<>]=|&&|\|\||(?<!<)<(?!<)|(?<!>)>(?!>)", outer) \
+        and bool(re.search(r"\w\s*(?:[-+*/%]|<<|>>)\s*[\w(*]", outer))
+
+
 def zero_one(body, slot):
     if re.search(rf"\b{slot}\s*(?:\+\+|--|[-+*/|&^]=)|(?:\+\+|--)\s*{slot}\b|&\s*{slot}\b", body):
         return False
     body = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', body)
     values = [re.sub(r"\w+_cast\s*<[^>]*>|<[\w\s:*]*>(?=\s*\()", " ", v) for v in assigned(body, slot)]
-    if not values or not all(ZERO_ONE.fullmatch(v) for v in values):
+    if not values or not all(ZERO_ONE.fullmatch(v) and not is_arithmetic(v) for v in values):
         return False
     literal = {v.lower() for v in values if v.lower() in ("0", "1", "true", "false")}
     computed = [v for v in values if v.lower() not in ("0", "1", "true", "false")]
