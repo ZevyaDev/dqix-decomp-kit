@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 import addrname
 import gitread
@@ -315,6 +316,33 @@ def gate(mod, addr, path):
     return next((ln for ln in out if "COMPILE-FAIL" in ln or "NO-COMPILE" in ln), out[-1] if out else "no output")
 
 
+def store(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
+def settle(path, text, new, what, apply, check):
+    name = os.path.relpath(path, SP)
+    target = path if apply else path + ".repool"
+    mod, addr = locate(path, text)
+    before = gate(mod, addr, path) if apply and addr else ""
+    store(target, new)
+    if apply and addr:
+        after = gate(mod, addr, target)
+        if "COMPILE" in after and "COMPILE" not in before:
+            store(target, text)
+            return ["reverted"], "REVERT %s  rewrite broke the compile: %s" % (name, after[:120])
+    counted, verdict = ["rewritten"], ""
+    if check:
+        mod, addr = locate(path, new)
+        verdict = gate(mod, addr, target) if addr else "no address"
+        counted.append("NO-COMPILE" if "COMPILE" in verdict else "compiles")
+    if not apply:
+        os.remove(target)
+    return counted, "%s  %s  %s%s" % ("FIX " if apply else "WOULD", name, what,
+                                      ("  | " + verdict[:160]) if verdict else "")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="*")
@@ -327,38 +355,18 @@ def main():
     exclude = [x for x in a.exclude.split(",") if x]
     files = ([(p, open(p, encoding="utf-8", errors="ignore").read()) for p in a.paths]
              if a.paths else list(pool_files(exclude)))
-    stats = Counter()
+    stats, changed = Counter(), []
     for path, text in files:
         new, what = rewrite(text, path.endswith(".cpp"), *ctx)
         if new is None:
             stats["unfixable"] += 1
             print("SKIP  %s  %s" % (os.path.relpath(path, SP), what))
-            continue
-        if new == text:
-            continue
-        target = path if a.apply else path + ".repool"
-        if a.apply:
-            mod, addr = locate(path, text)
-            if addr:
-                before = gate(mod, addr, path)
-                open(target, "w", encoding="utf-8", newline="\n").write(new)
-                after = gate(mod, addr, target)
-                if "COMPILE" in after and "COMPILE" not in before:
-                    open(target, "w", encoding="utf-8", newline="\n").write(text)
-                    stats["reverted"] += 1
-                    print("REVERT %s  rewrite broke the compile: %s" % (os.path.relpath(path, SP), after[:120]))
-                    continue
-        stats["rewritten"] += 1
-        open(target, "w", encoding="utf-8", newline="\n").write(new)
-        verdict = ""
-        if a.check:
-            mod, addr = locate(path, new)
-            verdict = gate(mod, addr, target) if addr else "no address"
-            stats["NO-COMPILE" if "COMPILE" in verdict else "compiles"] += 1
-        if not a.apply:
-            os.remove(target)
-        print("%s  %s  %s%s" % ("FIX " if a.apply else "WOULD", os.path.relpath(path, SP), what,
-                                ("  | " + verdict[:160]) if verdict else ""))
+        elif new != text:
+            changed.append((path, text, new, what))
+    with ThreadPoolExecutor(_kp.workers()) as pool:
+        for counted, line in pool.map(lambda job: settle(*job, a.apply, a.check), changed):
+            stats.update(counted)
+            print(line)
     print("repool: %s" % dict(stats))
 
 

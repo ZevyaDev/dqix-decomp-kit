@@ -121,7 +121,7 @@ def calls(body):
 def param_names(text, callee):
     for m in re.finditer(rf"\b{re.escape(callee)}\s*\(", text):
         line = text[text.rfind("\n", 0, m.start()) + 1:m.start()]
-        if re.search(r"[=(;,!&|?]|\breturn\b|->|\.\s*$", line):
+        if not line.strip() or re.search(r"[=(;,!&|?]|\breturn\b|\belse\b|->|\.\s*$", line):
             continue
         end = closing(text, m.end() - 1)
         if end < 0:
@@ -397,8 +397,8 @@ class Linter:
     def row(self, row):
         try:
             kind = kind_of(row["key"], row.get("stem"))
-        except ValueError:
-            return []
+        except ValueError as refused:
+            return [f"NAME {row['key']}: {refused}"]
         return (self.clauses(row) + self.upstream_items(row) + self.words(row, kind)
                 + self.slot_words(row, kind) + self.state(row, kind) + self.forced(row, kind))
 

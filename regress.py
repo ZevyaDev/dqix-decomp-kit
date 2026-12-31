@@ -1616,6 +1616,22 @@ def _naming_lint_string_comparison():
     return None
 
 
+@check("naming lint does not read a call's arguments as the callee's parameter names",
+       "func_ov004_02161c18 passes `var4 + 0xd` in a call on its own line; lint took the call for a declaration "
+       "with a parameter named xd and refused to keep var6 plain")
+def _naming_lint_call_statement():
+    Lint = load("naming/lint")
+    for call in ("    Draw(var6, var4 + 0xd);\n", "    if (arg0)\n        Draw(var6, var4 + var5);\n",
+                 "    else Draw(var6, var4 + var5);\n"):
+        if Lint.param_names("{\n" + call + "}\n", "Draw") is not None:
+            return f"`{call.strip()}` was read as a declaration"
+    for text in ("void Draw(int label, int left);\n", 'extern "C" ARM void Draw(int label, int left) {\n',
+                 "    static void Draw(int label, int left);\n"):
+        if Lint.param_names(text, "Draw") != ["label", "left"]:
+            return f"`{text.strip()}` is no longer read as a declaration"
+    return None
+
+
 @check("naming lint does not read a comparison inside a sum as a 0/1 value",
        "func_ov031_0221aae4::var2 is `var6 / 6 + (var6 % 6 != 0)`, a digit count; lint saw the != and asked it "
        "for an is/has stem")
@@ -1628,6 +1644,19 @@ def _naming_lint_comparison_in_sum():
                   "(arg0 & 4) != 0", "(arg0 >> 2) == 1"):
         if not Lint.zero_one(f"var2 = {value};", "var2"):
             return f"`{value}` no longer counts as a 0/1 value"
+    return None
+
+
+@check("naming lint reports a stem that names.py would refuse",
+       "31 member rows of batch 615 had stems with the offset in them, such as state_2c_ for "
+       "Struct_ov031_0224f670_5::unknown_2c_; lint skipped them and printed 0 problems")
+def _naming_lint_refused_stem():
+    Lint = load("naming/lint")
+    linter = Lint.Linter.__new__(Lint.Linter)
+    for key, stem in (("Struct_02001000::unknown_2c_", "state_2c_"), ("func_02001000", "loadZone")):
+        found = linter.row({"key": key, "stem": stem, "evidence": ["src: x"]})
+        if [f.split()[0] for f in found] != ["NAME"]:
+            return "%s for %s gave %r" % (stem, key, found)
     return None
 
 
@@ -6338,6 +6367,44 @@ def _repool_own_definition():
     new, _what = R.rewrite(source, True, {"Total": "UpdateTotal"}, {"Total": ("void", "Window*, int")}, set(), {}, {})
     if new != source.replace("Total", "UpdateTotal"):
         return "the definition was not simply renamed: %r" % new
+
+
+@check("repool gates the pooled files side by side and still undoes a rewrite that breaks the compile",
+       "after batch 613 repool gated 192 parked files one at a time and held wave.lock for 35 minutes")
+def _repool_side_by_side():
+    import contextlib
+    import io
+    import threading
+    R = load("pad/repool")
+    pair = threading.Barrier(2)
+
+    def gate(_mod, _addr, path):
+        pair.wait(timeout=20)
+        text = open(path, encoding="utf-8").read()
+        return "COMPILE-FAIL" if text == "new breaks" else "MATCH"
+
+    asked, argv = os.environ.get("DQIX_JOBS"), sys.argv
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        paths = [os.path.join(d, "func_0200%s.cpp" % n) for n in ("1000", "2000")]
+        for path, text in zip(paths, ("works", "breaks")):
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        R.SP, R.gate, R.build = d, gate, lambda _rev: ()
+        R.rewrite = lambda text, _cxx: ("new " + text, "renamed")
+        os.environ["DQIX_JOBS"], sys.argv = "2", ["repool.py", "--apply", *paths]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                R.main()
+        except threading.BrokenBarrierError:
+            return "the files were gated one at a time"
+        finally:
+            sys.argv = argv
+            os.environ.pop("DQIX_JOBS")
+            if asked is not None:
+                os.environ["DQIX_JOBS"] = asked
+        texts = [open(path, encoding="utf-8").read() for path in paths]
+    if texts != ["new works", "breaks"]:
+        return "want the first file rewritten and the second restored, got %r" % texts
 
 
 @check("wgate selects ISA and size by physical address, not raw-name suffix",
