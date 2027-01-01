@@ -1589,6 +1589,23 @@ def _naming_lint_shared_name():
     return None
 
 
+@check("naming lint lets a parameter stay plain when the region definitions use its number for two values",
+       "func_0203c4d0::arg2 is the priority in USA/EUR and the slot index list in JPN, whose definition has five "
+       "more parameters; lint asked for the USA callee's word, which is false in JPN, and import refused the row")
+def _naming_lint_region_parameter():
+    Lint = load("naming/lint")
+    text = ("#if defined(jpn)\nvoid func_02000000(int arg0, const short* arg1, int arg2, int arg3) {\n"
+            "    Put(arg1[0], arg2, arg3);\n}\n#else\nvoid func_02000000(int arg0, int arg1, int arg2) {\n"
+            "    Write(arg0, arg1);\n    Put(0, arg2, 0);\n}\n#endif\n")
+    if not Lint.is_region_parameter(text, "func_02000000", "arg1", {"Write"}):
+        return "one number for two values counted as one parameter"
+    if Lint.is_region_parameter(text, "func_02000000", "arg2", {"Put"}):
+        return "a parameter both definitions pass on counted as two values"
+    if Lint.is_region_parameter(text, "func_02000000", "arg3", {"Put"}):
+        return "a parameter of one definition counted as two values"
+    return None
+
+
 @check("naming lint takes a qualified word when several locals go to one parameter",
        "func_ov004_02169b4c passes four string lists of one scope to FindStringInList_02072a68; lint asked for "
        "`stringList` on each and the landing refuses one word twice in a scope, so no row could land")

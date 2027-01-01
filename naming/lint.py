@@ -149,6 +149,18 @@ def is_shared_name(body, slot):
         rf"[;{{}}\n]\s*((?!return\b)[A-Za-z_][\w:<>]*(?:\s+[A-Za-z_][\w:<>]*)*[\s*&]*?[\s*&])\s*{slot}\s*[;=\[]", body)}) > 1
 
 
+def is_region_parameter(text, function, slot, callees):
+    import dossier
+    heads, passed = set(), []
+    for body in dossier.definitions(text, function):
+        start = body.find("(")
+        params = split_args(body[start + 1:closing(body, start)])
+        if any(re.search(rf"\b{slot}\s*$", p) for p in params):
+            heads.add(tuple(re.sub(r"\s*\b\w+\s*$", "", p).strip() for p in params))
+            passed.append(any(c in callees and slot in map(bare, args) for c, args, _ in calls(body)))
+    return len(heads) > 1 and not all(passed)
+
+
 def loop_counters(body):
     found = {}
     for m in re.finditer(r"\bfor\s*\(\s*((?:[A-Za-z_][\w\s]*\s+)?)((?:arg|var)\d+)\s*=\s*\d+\s*;[^;]*;\s*"
@@ -365,7 +377,8 @@ class Linter:
                 p = params[i] if params and i < len(params) else None
                 if p and namerules.CAMEL.fullmatch(p) and not namerules.SLOT.fullmatch(p):
                     named.add((callee, p))
-        if kind == "plain" and named and not is_shared_name(body, slot):
+        if kind == "plain" and named and not is_shared_name(body, slot) and not is_region_parameter(
+                text, self.moved.get(function, function), slot, {callee for callee, _ in named}):
             callee, p = sorted(named)[0]
             out.append(f"ONE WORD {key}: kept plain, but it is passed as {callee}'s `{p}`; name it")
         for callee, p in sorted(named):
