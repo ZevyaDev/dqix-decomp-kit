@@ -482,6 +482,7 @@ def signature_clashes(tree, pairs):
 
 def region_homonyms(tree, keys):
     found = {key: [] for key in keys if key.startswith("func_")}
+    homes = {region: region_symbols(tree, region) for region in OTHER_REGIONS}
     for path in tree_files(tree) if found else ():
         if path.endswith("symbols.txt"):
             continue
@@ -496,8 +497,10 @@ def region_homonyms(tree, keys):
     out = []
     for key, seen in found.items():
         usa = {n for n, where, _ in seen if "usa" in where}
+        own = {region for region in OTHER_REGIONS
+               if homes[region].get(key, ("", 0))[1] == int(namerules.address_of(key)[-8:], 16)}
         for n, where, rel in seen:
-            if usa and "usa" not in where and n not in usa:
+            if usa and "usa" not in where and where & own and n not in usa:
                 out.append(f"REGION HOMONYM {key}: {'/'.join(sorted(where))} declares a {n}-argument {key} "
                            f"in {rel}; USA's takes {'/'.join(map(str, sorted(usa)))}")
                 break

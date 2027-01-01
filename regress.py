@@ -1078,13 +1078,17 @@ def _names_region_homonym():
     jpn = "#if defined(jpn)\nextern \"C\" int %s(void* a) { return 0; }\n#endif\n" % sym
     same = "#if defined(jpn)\nextern \"C\" void %s(char* a, char* b, int c);\n#endif\n" % sym
     found = {}
-    for label, other in (("homonym", jpn), ("twin", same)):
+    line = f"{sym} kind:function(arm,size=0x8) addr:0x%08x\n"
+    for label, other, home in (("homonym", jpn, 0x02008000), ("twin", same, 0x02008000), ("moved", jpn, 0x02007000)):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-            root = _naming_tree(d, f"{sym} kind:function(arm,size=0x8) addr:0x02008000\n",
-                                {"src/a.cpp": usa, "src/b.cpp": other, "include/globaldefs.h": "#pragma once\n"})
+            root = _naming_tree(d, line % 0x02008000,
+                                {"src/a.cpp": usa, "src/b.cpp": other, "include/globaldefs.h": "#pragma once\n",
+                                 "config/jpn/arm9/symbols.txt": line % home})
             found[label] = N.region_homonyms(root, [sym])
     if not (found["homonym"] and found["homonym"][0].startswith(f"REGION HOMONYM {sym}")):
         return "a region-only function with the key's name was not refused: %s" % found["homonym"]
+    if found["moved"]:
+        return "the key's own function, at the region's address, was refused for its arity: %s" % found["moved"]
     return "a region declaration with the same arity was refused: %s" % found["twin"] if found["twin"] else None
 
 
