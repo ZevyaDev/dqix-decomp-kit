@@ -804,6 +804,22 @@ def _prready_renamed_comment():
     return None
 
 
+@check("prready takes a landed comment that names a renamed function's file, which keeps its name",
+       "the names-227 landing was refused: an old comment of func_ov011_02185fa8.cpp says 'See "
+       "func_ov011_02187cd8.cpp', names.py leaves file names alone, and the line read as an added comment")
+def _prready_comment_file_name():
+    R = load("prready")
+    path = "src/func_02001000.cpp"
+    before = "// See func_02002000.cpp\nint f() { return 0; }\n"
+    renames = {"func_02002000": "ReadByte_02002000"}
+    for head, want in ((before, 0), (before + "// new\n", 1)):
+        R.gitread.blobs = lambda repo, specs, head=head: {f"base:{path}": before, f"HEAD:{path}": head}
+        found = R.added_comments("", "base", [path], renames).get(path, [])
+        if len(found) != want:
+            return "added_comments found %r, expected %d" % (found, want)
+    return None
+
+
 @check("naming/names.py gives every region's symbol the USA address, and a region-only one its region tag",
        "Eakeys: USA addresses across the board, FunctionName_jp_<addr> for a JPN-only function; the JPN alias "
        "`#define func_<usa> func_<jpn>` would otherwise keep the JPN name")
