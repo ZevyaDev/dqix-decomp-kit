@@ -941,6 +941,30 @@ def _names_alias_signatures():
     return "declarations in exclusive #if branches were refused: %s" % found["apart"] if found["apart"] else None
 
 
+@check("naming/names.py refuses a region alias that takes another parameter count than a header says for that region",
+       "batch 624 renamed JPN func_0207ab68(2 args) to LoadBattleActionTables_02079cf8 while ActionDataTables.h declared "
+       "the USA 3-argument function for every region: the JPN build failed after the whole USA build")
+def _names_alias_header():
+    N = load("naming/names")
+    shared = "extern \"C\" void func_02007000(int a, int b, int c);\n"
+    split = "extern \"C\" void func_02007000(int a, int b\n#if !defined(jpn)\n, int c\n#endif\n);\n"
+    guarded = "#if defined(jpn)\nextern \"C\" void func_02007000(int a, int b);\n#else\n" + shared + "#endif\n"
+    source = ("#include \"t.h\"\n#if defined(jpn)\n#define func_02007000 func_02007700\n"
+              "extern \"C\" void func_02007000(int a, int b) {\n#else\nextern \"C\" void func_02007000(int a, int b, int c) {\n"
+              "#endif\n}\n")
+    found = {}
+    for label, header in (("shared", shared), ("split", split), ("guarded", guarded)):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            symbol = "{0} kind:function(arm,size=0x8) addr:0x{1}\n"
+            usa, jpn = (symbol.format(name, name[-8:]) for name in ("func_02007000", "func_02007700"))
+            root = _naming_tree(d, usa, {"src/a.cpp": source, "include/t.h": header, "config/eur/arm9/symbols.txt": usa,
+                                         "config/jpn/arm9/symbols.txt": jpn})
+            found[label] = N.alias_plan(root, {"func_02007000": "Load_02007000"})[1]
+    if len(found["shared"]) != 1 or "include/t.h" not in found["shared"][0]:
+        return "the header's prototype was not refused: %s" % found["shared"]
+    return "a header with JPN's own prototype was refused: %s" % found if found["split"] or found["guarded"] else None
+
+
 @check("naming/names.py refuses an alias when that region also keeps the key as its own function",
        "JPN has func_ov023_021f65d4 in ov023 and an ov004 copy func_ov004_02168eac reached through "
        "#define func_ov023_021f65d4 func_ov004_02168eac; collapsing gave both one name and the JPN link failed")

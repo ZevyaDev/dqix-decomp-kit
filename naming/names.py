@@ -480,8 +480,37 @@ def signature_clashes(tree, pairs):
     return out
 
 
+def header_clashes(tree, pairs):
+    wanted = {name.encode(): pair for pair in pairs for name in pair}
+    shared, own = {}, {}
+    for path in tree_files(tree) if pairs else ():
+        if path.endswith("symbols.txt"):
+            continue
+        with open(path, "rb") as fh:
+            data = fh.read()
+        here = {wanted[w] for w in wanted.keys() & set(TOKEN.findall(data))}
+        regions = line_regions(data) if here else None
+        rel = os.path.relpath(path, tree).replace("\\", "/")
+        for key, alias in here:
+            macro = [b"#define", key.encode(), alias.encode()]
+            lines = enumerate(data.split(b"\n"))
+            renamed = set().union(*(regions[n] for n, line in lines if line.split()[:3] == macro))
+            for params, where in declarations(data, alias, regions):
+                for region in where & set(OTHER_REGIONS):
+                    own.setdefault((key, alias, region), set()).add(len(params) - 1)
+            for params, where in declarations(data, key, regions):
+                for region in where & renamed:
+                    own.setdefault((key, alias, region), set()).add(len(params) - 1)
+                for region in where - renamed if path.endswith((".h", ".hpp")) else ():
+                    shared.setdefault((key, alias, region), {})[len(params) - 1] = rel
+    return [f"ALIAS SIGNATURE {key}: {rel} declares it with {count} parameter(s) in {region} too, where its alias "
+            f"{alias} takes {'/'.join(map(str, sorted(own[key, alias, region])))}"
+            for (key, alias, region), counts in sorted(shared.items()) for count, rel in counts.items()
+            if own.get((key, alias, region), {count}) != {count}]
+
+
 def region_homonyms(tree, keys):
-    found = {key: [] for key in keys if key.startswith("func_")}
+    found ={key: [] for key in keys if key.startswith("func_")}
     homes = {region: region_symbols(tree, region) for region in OTHER_REGIONS}
     for path in tree_files(tree) if found else ():
         if path.endswith("symbols.txt"):
@@ -529,7 +558,8 @@ def alias_plan(tree, mapping):
                               f"two functions that would share one name")
             else:
                 collapse[(key, alias)] = final
-    return collapse, misses + signature_clashes(tree, list(collapse)) + region_homonyms(tree, list(mapping))
+    clashes = signature_clashes(tree, list(collapse)) + header_clashes(tree, list(collapse))
+    return collapse, misses + clashes + region_homonyms(tree, list(mapping))
 
 
 def apply(tree, ledger, todo):
