@@ -8586,9 +8586,13 @@ def _c_sources_compile_as_c():
     import contextlib
     import io
     import subprocess
+    import buildcfg
     addr = "02009edc"
+    symtxt = open(f"{_kp.REPO}/{buildcfg.config_dir('main')}/symbols.txt", encoding="utf-8").read()
+    bound = re.search(rf"(?m)^(\S+) kind:function\(\S*\) addr:0x{addr}\b", symtxt)[1]
     c_text = open(f"{KIT}/regress_fixtures/MinusDec_02009edc.c", encoding="utf-8").read()
-    cpp_text = c_text.replace("ARM void func_", 'extern "C" ARM void func_')
+    c_text = c_text.replace(f"func_{addr}", bound)
+    cpp_text = c_text.replace(f"ARM void {bound}", f'extern "C" ARM void {bound}')
     with tempfile.TemporaryDirectory(dir=f"{SP}/handwork", ignore_cleanup_errors=True) as d:
         verdicts = {}
         for ext, text in ((".c", c_text), (".cpp", cpp_text)):
