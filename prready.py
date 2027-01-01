@@ -60,7 +60,7 @@ def renames_from(path):
 def with_renames(text, renames):
     if not renames:
         return text
-    return re.sub(r"\b[A-Za-z_]\w*\b", lambda m: renames.get(m.group(0), m.group(0)), text)
+    return re.sub(r"\b[A-Za-z_]\w*\b(?!\.(?:cpp|c|hpp|h|inc|s)\b)", lambda m: renames.get(m.group(0), m.group(0)), text)
 
 
 def keeps_address(line, path, usa_tails):
